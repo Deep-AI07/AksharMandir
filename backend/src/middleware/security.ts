@@ -1,77 +1,111 @@
 import { Request, Response, NextFunction } from 'express';
+import { IS_PRODUCTION } from '../config/env.js';
 
-// 1. In-memory Rate Limiter for Authentication Endpoints
 interface RateLimitRecord {
   count: number;
   resetTime: number;
 }
-const authAttempts = new Map<string, RateLimitRecord>();
 
-export const authRateLimiter = (maxAttempts = 20, windowMs = 60 * 1000) => {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    // Only apply rate limiting to sensitive auth POST routes
-    if (req.method !== 'POST') return next();
+/**
+ * In-memory rate limiter with periodic cleanup of expired records.
+ */
+export const createRateLimiter = (
+  maxAttempts = 20,
+  windowMs = 60 * 1000,
+  options: { methods?: string[]; message?: string } = {}
+) => {
+  const attempts = new Map<string, RateLimitRecord>();
+  const allowedMethods = options.methods || ['POST'];
+  const customMessage = options.message;
 
-    const clientIp = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'unknown';
+  const timer = setInterval(() => {
     const now = Date.now();
-    const record = authAttempts.get(clientIp);
+    for (const [key, rec] of attempts.entries()) {
+      if (now > rec.resetTime) {
+        attempts.delete(key);
+      }
+    }
+  }, Math.max(windowMs, 60 * 1000));
+  timer.unref();
 
-    if (record) {
-      if (now > record.resetTime) {
-        authAttempts.set(clientIp, { count: 1, resetTime: now + windowMs });
-      } else {
-        record.count++;
-        if (record.count > maxAttempts) {
-          const retryAfter = Math.ceil((record.resetTime - now) / 1000);
-          res.setHeader('Retry-After', retryAfter);
-          res.status(429).json({
-            success: false,
-            message: `Too many authentication attempts. Please try again after ${retryAfter} seconds.`
-          });
-          return;
-        }
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (allowedMethods.length > 0 && !allowedMethods.includes(req.method)) {
+      return next();
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const record = attempts.get(clientIp);
+
+    if (record && now <= record.resetTime) {
+      record.count++;
+      if (record.count > maxAttempts) {
+        const retryAfter = Math.ceil((record.resetTime - now) / 1000);
+        res.setHeader('Retry-After', String(retryAfter));
+        res.status(429).json({
+          success: false,
+          message: customMessage || `Too many requests. Please try again after ${retryAfter} seconds.`,
+        });
+        return;
       }
     } else {
-      authAttempts.set(clientIp, { count: 1, resetTime: now + windowMs });
+      attempts.set(clientIp, { count: 1, resetTime: now + windowMs });
     }
 
     next();
   };
 };
 
+// Backwards-compatible export for auth routes
+export const authRateLimiter = (maxAttempts = 20, windowMs = 60 * 1000) =>
+  createRateLimiter(maxAttempts, windowMs, {
+    methods: ['POST'],
+    message: 'Too many authentication attempts. Please wait a minute and try again.',
+  });
+
 // 2. Sensitive Path Traversal & File Protection Middleware
 export const sensitiveFileGuard = (req: Request, res: Response, next: NextFunction): void => {
-  const url = decodeURIComponent(req.originalUrl || req.url).toLowerCase();
+  let url = req.originalUrl || req.url;
+  try {
+    url = decodeURIComponent(url);
+  } catch {
+    res.status(400).json({ success: false, message: 'Malformed request URI.' });
+    return;
+  }
+  const normalizedUrl = url.toLowerCase();
 
-  // Check for directory traversal sequences
-  if (url.includes('..') || url.includes('/.') || url.includes('\\.') || url.includes('%2e%2e')) {
+  if (
+    normalizedUrl.includes('..') ||
+    normalizedUrl.includes('/.') ||
+    normalizedUrl.includes('\\.') ||
+    normalizedUrl.includes('%2e%2e')
+  ) {
     res.status(403).json({
       success: false,
-      message: 'Access Forbidden: Directory traversal is not permitted.'
+      message: 'Access Forbidden: Directory traversal is not permitted.',
     });
     return;
   }
 
-  // Block requests for sensitive database, environment, or system configuration files
   const restrictedPatterns = [
     /\.env/i,
     /\.db($|\?)/i,
     /\.sqlite/i,
     /\.prisma/i,
-    /prisma[\\\/]/i,
+    /prisma[\\/]/i,
     /\.git/i,
     /\.svn/i,
     /credential/i,
     /package\.json/i,
     /tsconfig/i,
-    /\.sql($|\?)/i
+    /\.sql($|\?)/i,
   ];
 
   for (const pattern of restrictedPatterns) {
-    if (pattern.test(url)) {
+    if (pattern.test(normalizedUrl)) {
       res.status(403).json({
         success: false,
-        message: 'Access Forbidden: Target system resource is restricted.'
+        message: 'Access Forbidden: Target system resource is restricted.',
       });
       return;
     }
@@ -82,35 +116,31 @@ export const sensitiveFileGuard = (req: Request, res: Response, next: NextFuncti
 
 // 3. Security Headers Middleware (Helmet-equivalent hardening)
 export const securityHeaders = (req: Request, res: Response, next: NextFunction): void => {
-  // Prevent browsers from MIME-sniffing the response
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  // Prevent clickjacking by restricting iframing
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  // Enable built-in XSS filter
   res.setHeader('X-XSS-Protection', '1; mode=block');
-  // Referrer policy
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  // Feature policy / Permissions policy
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  if (IS_PRODUCTION) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 
   next();
 };
 
 // 4. Input & Query Parameter Sanitizer
-// Strips prototype pollution, null bytes, and converts malicious objects to safe primitives
 export const inputSanitizer = (req: Request, res: Response, next: NextFunction): void => {
   const sanitize = (obj: any): any => {
     if (!obj || typeof obj !== 'object') return obj;
 
     for (const key of Object.keys(obj)) {
-      // Prevent Prototype Pollution
       if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
         delete obj[key];
         continue;
       }
 
       if (typeof obj[key] === 'string') {
-        // Strip null-byte characters that can confuse file systems or parsers
         obj[key] = obj[key].replace(/\0/g, '');
       } else if (typeof obj[key] === 'object' && obj[key] !== null) {
         sanitize(obj[key]);

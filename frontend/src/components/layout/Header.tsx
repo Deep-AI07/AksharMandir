@@ -31,6 +31,7 @@ export const Header: React.FC = () => {
     products, 
     categories,
     brandConfig,
+    websiteContent,
     formatPrice,
     logout,
     isAdmin,
@@ -86,7 +87,10 @@ export const Header: React.FC = () => {
       {/* Announcement Bar */}
       <div className="bg-[#570000] text-[#fdcc87] text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium tracking-wide flex items-center justify-center gap-2">
         <Sparkles className="w-3.5 h-3.5 shrink-0" />
-        <span>Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India White Glove Mandir Delivery</span>
+        <span>
+          {websiteContent.announcement_bar ||
+            'Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India White Glove Mandir Delivery'}
+        </span>
       </div>
 
       {/* Main Navbar */}

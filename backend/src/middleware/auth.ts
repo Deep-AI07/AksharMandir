@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
+import { getJwtSecret } from '../config/env.js';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -11,8 +12,6 @@ export interface AuthRequest extends Request {
   };
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'akshar_mandir_divine_jwt_secret_key_2026_vedic_craft';
-
 export const requireAuth = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
@@ -22,7 +21,7 @@ export const requireAuth = async (req: AuthRequest, res: Response, next: NextFun
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; email: string; role: string; name: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; email: string; role: string; name: string };
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
@@ -46,7 +45,7 @@ export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFu
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, JWT_SECRET) as { id: string; email: string; role: string; name: string };
+      const decoded = jwt.verify(token, getJwtSecret()) as { id: string; email: string; role: string; name: string };
       const user = await prisma.user.findUnique({
         where: { id: decoded.id },
         select: { id: true, email: true, role: true, name: true }

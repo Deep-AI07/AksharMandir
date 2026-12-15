@@ -1,7 +1,10 @@
 import { Response } from 'express';
+import crypto from 'crypto';
 import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isValidPhone, isValidPincode, isNonEmptyString } from '../validators/index.js';
+import { getPaymentConfig } from '../config/env.js';
+import { verifyRazorpaySignature } from './payment.controller.js';
 
 // Safe JSON parser helper for address snapshots
 const safeParseJson = (data: any, fallback: any = {}) => {
@@ -26,6 +29,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       items, // [{ productId, quantity, finish, price, title, image, sku }]
       couponCode,
       paymentMethod, // 'UPI' | 'QR' | 'CARD' | 'COD'
+      paymentProof, // { razorpayOrderId?, razorpayPaymentId?, razorpaySignature?, utrRef?, upiId? }
       notes
     } = req.body;
 
@@ -126,43 +130,103 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
         });
       }
 
-      // 2. Validate and apply coupon if present
+      // 2. Validate and apply coupon if present (enforcing dates, min order, and usage limit)
       let discount = 0;
-      if (couponCode) {
+      let appliedCouponCode: string | null = null;
+      if (couponCode && String(couponCode).trim()) {
+        const cleanCode = String(couponCode).toUpperCase().trim();
         const coupon = await tx.coupon.findUnique({
-          where: { code: couponCode.toUpperCase().trim() }
+          where: { code: cleanCode }
         });
 
-        if (coupon && coupon.isActive && subtotal >= coupon.minOrderAmount) {
-          if (coupon.discountType === 'PERCENTAGE') {
-            discount = (subtotal * coupon.discountValue) / 100;
-            if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
-              discount = coupon.maxDiscountAmount;
-            }
-          } else {
-            discount = Math.min(coupon.discountValue, subtotal);
-          }
-          discount = Math.round(discount);
-
-          // Increment coupon usage
-          await tx.coupon.update({
-            where: { id: coupon.id },
-            data: { timesUsed: { increment: 1 } }
-          });
+        if (!coupon || !coupon.isActive) {
+          throw new Error(`Coupon "${cleanCode}" is invalid or inactive.`);
         }
+
+        const now = new Date();
+        if (coupon.startDate && now < coupon.startDate) {
+          throw new Error(`Coupon "${cleanCode}" is not active yet.`);
+        }
+        if (coupon.endDate && now > coupon.endDate) {
+          throw new Error(`Coupon "${cleanCode}" has expired.`);
+        }
+        if (coupon.usageLimit !== null && coupon.timesUsed >= coupon.usageLimit) {
+          throw new Error(`Coupon "${cleanCode}" usage limit has been reached.`);
+        }
+        if (subtotal < coupon.minOrderAmount) {
+          throw new Error(`Minimum order amount for coupon "${cleanCode}" is ₹${coupon.minOrderAmount.toLocaleString('en-IN')}.`);
+        }
+
+        if (coupon.discountType === 'PERCENTAGE') {
+          discount = (subtotal * coupon.discountValue) / 100;
+          if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
+            discount = coupon.maxDiscountAmount;
+          }
+        } else {
+          discount = Math.min(coupon.discountValue, subtotal);
+        }
+        discount = Math.round(discount);
+        appliedCouponCode = cleanCode;
+
+        await tx.coupon.update({
+          where: { id: coupon.id },
+          data: { timesUsed: { increment: 1 } }
+        });
       }
 
       const total = Math.max(0, subtotal - discount);
 
-      // 3. Generate Order Number
+      // 3. Generate Collision-Resistant Order Number
       const timestamp = new Date().getFullYear();
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const orderNumber = `AKM-${timestamp}-${randomSuffix}`;
+      const randomHex = crypto.randomBytes(3).toString('hex').toUpperCase();
+      const orderNumber = `AKM-${timestamp}-${randomHex}`;
 
-      // 4. Determine initial payment and order status
-      const isOnlinePaid = standardPaymentMethod !== 'COD';
-      const initialPaymentStatus = isOnlinePaid ? 'SUCCESS' : 'PENDING';
-      const initialOrderStatus = isOnlinePaid ? 'CONFIRMED' : 'PENDING';
+      // 4. Verify Payment Proof & Determine Authentic Payment/Order Status
+      const paymentCfg = getPaymentConfig();
+      let initialPaymentStatus = 'PENDING';
+      let initialOrderStatus = 'PENDING';
+      let transactionRef = 'PENDING_VERIFICATION';
+      let gatewayProvider = 'manual';
+
+      const proof = paymentProof && typeof paymentProof === 'object' ? paymentProof : {};
+
+      if (standardPaymentMethod === 'COD') {
+        initialPaymentStatus = 'PENDING';
+        initialOrderStatus = 'CONFIRMED';
+        transactionRef = 'COD_PENDING';
+        gatewayProvider = 'cod';
+      } else if (proof.razorpayOrderId && proof.razorpayPaymentId && proof.razorpaySignature) {
+        if (!paymentCfg.isRazorpayEnabled) {
+          throw new Error('Online payment gateway is not configured on the server.');
+        }
+        const isSignatureValid = verifyRazorpaySignature(
+          String(proof.razorpayOrderId),
+          String(proof.razorpayPaymentId),
+          String(proof.razorpaySignature),
+          paymentCfg.razorpayKeySecret
+        );
+        if (!isSignatureValid) {
+          throw new Error('Payment signature verification failed. Please contact support if amount was debited.');
+        }
+        initialPaymentStatus = 'SUCCESS';
+        initialOrderStatus = 'CONFIRMED';
+        transactionRef = String(proof.razorpayPaymentId);
+        gatewayProvider = 'razorpay';
+      } else if (standardPaymentMethod === 'CARD') {
+        throw new Error(
+          paymentCfg.isRazorpayEnabled
+            ? 'Card payment must be completed and verified through the payment gateway.'
+            : 'Online card payments require live Razorpay gateway configuration. Please select UPI, QR, or Cash on Delivery.'
+        );
+      } else {
+        // Manual UPI / QR transfer: keep PENDING until UTR / receipt is verified by admin
+        const utrRef = proof.utrRef ? String(proof.utrRef).trim() : '';
+        const vpa = proof.upiId ? String(proof.upiId).trim() : '';
+        initialPaymentStatus = 'PENDING';
+        initialOrderStatus = 'PENDING';
+        transactionRef = utrRef || (vpa ? `UPI:${vpa}` : 'AWAITING_UPI_VERIFICATION');
+        gatewayProvider = 'manual_upi';
+      }
 
       // 5. Create Order
       const newOrder = await tx.order.create({
@@ -175,7 +239,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           addressSnapshot: JSON.stringify(shippingAddress),
           subtotal,
           discount,
-          couponCode: couponCode ? couponCode.toUpperCase().trim() : null,
+          couponCode: appliedCouponCode,
           shipping: 0,
           tax: 0,
           total,
@@ -190,14 +254,17 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           payments: {
             create: [
               {
-                paymentId: `PAY-${standardPaymentMethod}-${randomSuffix}-${Date.now().toString().slice(-4)}`,
+                paymentId: `PAY-${standardPaymentMethod}-${randomHex}`,
                 paymentMethod: standardPaymentMethod,
                 amount: total,
                 status: initialPaymentStatus,
-                transactionRef: isOnlinePaid ? `TXN_${standardPaymentMethod}_${Date.now()}` : 'COD_PENDING',
+                transactionRef,
                 rawDetails: JSON.stringify({
                   method: standardPaymentMethod,
-                  simulated: true,
+                  gateway: gatewayProvider,
+                  razorpayOrderId: proof.razorpayOrderId || null,
+                  utrRef: proof.utrRef || null,
+                  upiId: proof.upiId || null,
                   timestamp: new Date().toISOString()
                 })
               }

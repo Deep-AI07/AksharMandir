@@ -6,14 +6,14 @@ import { AuthRequest } from '../middleware/auth.js';
 import { mergeGuestCart } from './cart.controller.js';
 import { mergeGuestWishlist } from './wishlist.controller.js';
 import { isValidEmail, isValidPassword, isValidPhone, isNonEmptyString } from '../validators/index.js';
+import { getJwtSecret } from '../config/env.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'akshar_mandir_divine_jwt_secret_key_2026_vedic_craft';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 const generateToken = (user: { id: string; email: string; role: string; name: string }) => {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role, name: user.name },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: (JWT_EXPIRES_IN || '7d') as any }
   );
 };

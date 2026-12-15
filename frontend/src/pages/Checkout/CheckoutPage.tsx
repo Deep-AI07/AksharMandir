@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 import { getProductImageUrl, handleImageError } from '../../utils/imageUtils';
 import { InvoiceModal } from '../../components/common/InvoiceModal';
 import { printInvoice, downloadInvoicePdf } from '../../utils/invoiceUtils';
@@ -61,10 +62,39 @@ export const CheckoutPage: React.FC = () => {
   // Payment State: Exactly UPI, QR, CARD, COD
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'QR' | 'CARD' | 'COD'>('UPI');
   const [upiId, setUpiId] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardHolder, setCardHolder] = useState(fullName || user?.name || '');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
+  const [utrRef, setUtrRef] = useState('');
+  const [paymentConfig, setPaymentConfig] = useState<{
+    mode: string;
+    isRazorpayEnabled: boolean;
+    razorpayKeyId: string | null;
+    upiId: string;
+    merchantName: string;
+  }>({
+    mode: 'manual',
+    isRazorpayEnabled: false,
+    razorpayKeyId: null,
+    upiId: 'aksharmandir@icici',
+    merchantName: 'Akshar Mandir',
+  });
+
+  useEffect(() => {
+    api.payments
+      .getConfig()
+      .then((res) => {
+        if (res.success && res.data) {
+          setPaymentConfig({
+            mode: res.data.mode || 'manual',
+            isRazorpayEnabled: Boolean(res.data.isRazorpayEnabled),
+            razorpayKeyId: res.data.razorpayKeyId || null,
+            upiId: res.data.upiId || 'aksharmandir@icici',
+            merchantName: res.data.merchantName || 'Akshar Mandir',
+          });
+        }
+      })
+      .catch(() => {
+        // Keep safe defaults
+      });
+  }, []);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
@@ -77,7 +107,6 @@ export const CheckoutPage: React.FC = () => {
       setFullName(prev => prev || user.name || '');
       setPhone(prev => prev || user.phone || '');
       setEmail(prev => prev || user.email || '');
-      setCardHolder(prev => prev || user.name || '');
     }
   }, [user]);
 
@@ -199,6 +228,17 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
+  const loadRazorpaySdk = (): Promise<boolean> => {
+    if ((window as any).Razorpay) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -223,25 +263,14 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    if (paymentMethod === 'UPI' && !upiId.trim()) {
+    if (paymentMethod === 'UPI' && !paymentConfig.isRazorpayEnabled && !upiId.trim()) {
       showToast('Please enter your UPI ID (e.g. mobile@upi).', 'error');
       return;
     }
 
-    if (paymentMethod === 'CARD') {
-      const cleanCard = cardNumber.replace(/\s+/g, '');
-      if (cleanCard.length < 15) {
-        showToast('Please enter a valid 16-digit card number.', 'error');
-        return;
-      }
-      if (!expiry.trim() || !expiry.includes('/')) {
-        showToast('Please enter card expiry date in MM/YY format.', 'error');
-        return;
-      }
-      if (cvv.trim().length < 3) {
-        showToast('Please enter a valid 3-digit CVV.', 'error');
-        return;
-      }
+    if (paymentMethod === 'CARD' && !paymentConfig.isRazorpayEnabled) {
+      showToast('Online card payments require live Razorpay gateway keys. Please select UPI, QR, or COD.', 'error');
+      return;
     }
 
     setIsProcessing(true);
@@ -260,11 +289,73 @@ export const CheckoutPage: React.FC = () => {
     };
 
     try {
-      const order = await placeOrder(shippingAddress, paymentMethod, instructions, {
-        email: email.trim(),
-        name: fullName.trim(),
-        phone: phone.trim()
-      });
+      let paymentProof: Record<string, any> | undefined;
+
+      // Live Razorpay gateway flow for online methods
+      if (paymentConfig.isRazorpayEnabled && paymentMethod !== 'COD') {
+        const sdkLoaded = await loadRazorpaySdk();
+        if (!sdkLoaded) {
+          throw new Error('Could not load Razorpay payment gateway. Please check your internet connection.');
+        }
+
+        const initRes = await api.payments.initiate({
+          amount: cartTotal,
+          paymentMethod,
+          customerName: fullName.trim(),
+          customerPhone: phone.trim(),
+          customerEmail: email.trim(),
+        });
+
+        if (!initRes.success || !initRes.data?.razorpayOrderId) {
+          throw new Error(initRes.message || 'Failed to initialize online payment.');
+        }
+
+        paymentProof = await new Promise<Record<string, any>>((resolve, reject) => {
+          const RazorpayCtor = (window as any).Razorpay;
+          const rzp = new RazorpayCtor({
+            key: initRes.data.razorpayKeyId,
+            amount: initRes.data.amountPaise,
+            currency: 'INR',
+            name: paymentConfig.merchantName || 'Akshar Mandir',
+            description: 'Handcrafted Home Mandir Order',
+            order_id: initRes.data.razorpayOrderId,
+            prefill: {
+              name: fullName.trim(),
+              email: email.trim(),
+              contact: phone.trim(),
+            },
+            theme: { color: '#570000' },
+            handler: (response: any) => {
+              resolve({
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              });
+            },
+            modal: {
+              ondismiss: () => reject(new Error('Payment cancelled before completion.')),
+            },
+          });
+          rzp.open();
+        });
+      } else if (paymentMethod === 'UPI' || paymentMethod === 'QR') {
+        paymentProof = {
+          upiId: upiId.trim() || undefined,
+          utrRef: utrRef.trim() || undefined,
+        };
+      }
+
+      const order = await placeOrder(
+        shippingAddress,
+        paymentMethod,
+        instructions,
+        {
+          email: email.trim(),
+          name: fullName.trim(),
+          phone: phone.trim(),
+        },
+        paymentProof
+      );
       setPlacedOrder(order);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
@@ -282,9 +373,15 @@ export const CheckoutPage: React.FC = () => {
           <div className="w-20 h-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
             <CheckCircle2 className="w-10 h-10" />
           </div>
-          <span className="text-xs uppercase tracking-widest font-bold text-[#570000]">Order Confirmed</span>
+          <span className="text-xs uppercase tracking-widest font-bold text-[#570000]">
+            {placedOrder.orderStatus === 'CONFIRMED' ? 'Order Confirmed' : 'Order Received — Pending Verification'}
+          </span>
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#1f1c1b]">
-            Dhanyawad! Your Mandir Order is Confirmed.
+            {placedOrder.paymentStatus === 'SUCCESS'
+              ? 'Dhanyawad! Your Mandir Order is Confirmed.'
+              : placedOrder.paymentMethod === 'COD'
+                ? 'Dhanyawad! Your COD Order is Confirmed.'
+                : 'Dhanyawad! Order Placed (Awaiting Payment Verification).'}
           </h1>
           <p className="text-xs sm:text-sm text-gray-600 max-w-lg mx-auto">
             Order Reference: <strong className="font-mono text-[#570000]">{placedOrder.orderNumber}</strong>. A confirmation email has been sent to <strong>{placedOrder.customerEmail}</strong>.
@@ -342,7 +439,9 @@ export const CheckoutPage: React.FC = () => {
 
           {/* Totals */}
           <div className="pt-4 border-t border-[#eae5e2] flex justify-between items-center text-sm">
-            <span className="font-bold text-gray-700">Total Amount Paid:</span>
+            <span className="font-bold text-gray-700">
+              {placedOrder.paymentStatus === 'SUCCESS' ? 'Total Amount Paid:' : 'Total Order Amount:'}
+            </span>
             <span className="text-2xl font-serif font-bold text-[#570000]">{formatPrice(placedOrder.total)}</span>
           </div>
         </div>
@@ -668,71 +767,112 @@ export const CheckoutPage: React.FC = () => {
             {/* Dynamic Payment Method Fields */}
             <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-4">
               {paymentMethod === 'UPI' && (
-                <div className="space-y-3 max-w-md">
-                  <label className="text-xs uppercase font-bold text-gray-600 block">Enter UPI Virtual Payment Address (VPA)</label>
-                  <input
-                    type="text"
-                    required
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="e.g. mobile@upi or name@okhdfcbank"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-semibold focus:outline-hidden focus:border-[#570000]"
-                  />
-                  <p className="text-[11px] text-gray-500">You will receive an instant payment request on your UPI application.</p>
-                </div>
-              )}
-
-              {paymentMethod === 'QR' && (
-                <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
-                  {/* Sacred Dynamic QR Graphic */}
-                  <div className="w-36 h-36 bg-white p-2.5 rounded-2xl border-2 border-[#570000] shadow-md flex flex-col items-center justify-center shrink-0">
-                    <QrCode className="w-24 h-24 text-[#570000]" />
-                    <span className="text-[9px] font-bold text-gray-500 mt-1">AKSHAR MANDIR PAY</span>
+                paymentConfig.isRazorpayEnabled ? (
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <div className="flex items-center gap-2 text-emerald-700 font-bold">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Instant Razorpay UPI Checkout Enabled</span>
+                    </div>
+                    <p>You will be prompted to complete your UPI payment securely via Razorpay (GPay, PhonePe, Paytm, BHIM) when you click Place Order.</p>
                   </div>
-                  <div className="space-y-1.5 text-xs text-gray-600">
-                    <h4 className="font-serif font-bold text-sm text-[#1f1c1b]">Scan via Any Indian UPI App</h4>
-                    <p>Open BHIM, Google Pay, PhonePe, or Paytm and scan the payment QR code above.</p>
-                    <p className="text-emerald-700 font-semibold text-[11px]">✓ Instant automated order validation active</p>
-                  </div>
-                </div>
-              )}
-
-              {paymentMethod === 'CARD' && (
-                <div className="space-y-4 max-w-md">
-                  <div>
-                    <label className="text-xs uppercase font-bold text-gray-600 block mb-1">Card Number</label>
-                    <input
-                      type="text"
-                      required
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-mono font-semibold focus:outline-hidden"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+                ) : (
+                  <div className="space-y-3 max-w-md">
+                    <div className="p-3 rounded-xl bg-white border border-[#eae5e2] text-xs space-y-1">
+                      <span className="text-gray-500">Transfer <strong>{formatPrice(cartTotal)}</strong> to Merchant UPI ID:</span>
+                      <p className="font-mono font-bold text-[#570000] select-all">{paymentConfig.upiId}</p>
+                      <a
+                        href={`upi://pay?pa=${encodeURIComponent(paymentConfig.upiId)}&pn=${encodeURIComponent(paymentConfig.merchantName)}&am=${cartTotal}&cu=INR`}
+                        className="inline-block text-[11px] font-bold text-emerald-700 hover:underline pt-1"
+                      >
+                        Open UPI App to Pay →
+                      </a>
+                    </div>
                     <div>
-                      <label className="text-xs uppercase font-bold text-gray-600 block mb-1">Expiry (MM/YY)</label>
+                      <label className="text-xs uppercase font-bold text-gray-600 block mb-1">Your UPI ID (VPA)</label>
                       <input
                         type="text"
                         required
-                        value={expiry}
-                        onChange={(e) => setExpiry(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-mono font-semibold focus:outline-hidden"
+                        value={upiId}
+                        onChange={(e) => setUpiId(e.target.value)}
+                        placeholder="e.g. mobile@upi or name@okhdfcbank"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-semibold focus:outline-hidden focus:border-[#570000]"
                       />
                     </div>
                     <div>
-                      <label className="text-xs uppercase font-bold text-gray-600 block mb-1">CVV</label>
+                      <label className="text-xs uppercase font-bold text-gray-600 block mb-1">UPI Transaction Reference / UTR (Optional)</label>
                       <input
-                        type="password"
-                        required
-                        maxLength={4}
-                        value={cvv}
-                        onChange={(e) => setCvv(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-mono font-semibold focus:outline-hidden"
+                        type="text"
+                        value={utrRef}
+                        onChange={(e) => setUtrRef(e.target.value)}
+                        placeholder="12-digit UTR number after payment"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-mono font-semibold focus:outline-hidden focus:border-[#570000]"
+                      />
+                    </div>
+                    <p className="text-[11px] text-amber-700">Order starts in <strong>PENDING</strong> status until our team verifies your UPI transfer.</p>
+                  </div>
+                )
+              )}
+
+              {paymentMethod === 'QR' && (
+                paymentConfig.isRazorpayEnabled ? (
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <div className="flex items-center gap-2 text-emerald-700 font-bold">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Instant Razorpay QR Checkout Enabled</span>
+                    </div>
+                    <p>Click Place Order to generate a live verifiable UPI QR code via Razorpay.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+                      <div className="w-36 h-36 bg-white p-2.5 rounded-2xl border-2 border-[#570000] shadow-md flex flex-col items-center justify-center shrink-0">
+                        <QrCode className="w-20 h-20 text-[#570000]" />
+                        <span className="text-[9px] font-mono font-bold text-gray-600 mt-1 truncate max-w-full">{paymentConfig.upiId}</span>
+                      </div>
+                      <div className="space-y-2 text-xs text-gray-600">
+                        <h4 className="font-serif font-bold text-sm text-[#1f1c1b]">Pay via Any Indian UPI App</h4>
+                        <p>Send <strong>{formatPrice(cartTotal)}</strong> to VPA <strong className="font-mono text-[#570000] select-all">{paymentConfig.upiId}</strong> or tap the UPI payment link below.</p>
+                        <a
+                          href={`upi://pay?pa=${encodeURIComponent(paymentConfig.upiId)}&pn=${encodeURIComponent(paymentConfig.merchantName)}&am=${cartTotal}&cu=INR`}
+                          className="inline-block px-3 py-1.5 rounded-lg bg-[#570000] text-white text-[11px] font-bold hover:bg-[#800000]"
+                        >
+                          Launch UPI Payment App
+                        </a>
+                        <p className="text-amber-700 font-semibold text-[11px]">Order payment remains PENDING until UTR verification.</p>
+                      </div>
+                    </div>
+                    <div className="max-w-md">
+                      <label className="text-xs uppercase font-bold text-gray-600 block mb-1">UPI Transaction Reference / UTR (Recommended)</label>
+                      <input
+                        type="text"
+                        value={utrRef}
+                        onChange={(e) => setUtrRef(e.target.value)}
+                        placeholder="Enter 12-digit UTR after transferring"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#eae5e2] text-xs font-mono font-semibold focus:outline-hidden focus:border-[#570000]"
                       />
                     </div>
                   </div>
-                </div>
+                )
+              )}
+
+              {paymentMethod === 'CARD' && (
+                paymentConfig.isRazorpayEnabled ? (
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <div className="flex items-center gap-2 text-emerald-700 font-bold">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>PCI-DSS Secured Card Gateway (Razorpay)</span>
+                    </div>
+                    <p>Click Place Order to enter your Visa, MasterCard, or RuPay card details securely inside Razorpay&apos;s encrypted checkout modal. Card numbers are never stored on our servers.</p>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                    <div className="flex items-center gap-2 font-bold">
+                      <AlertCircle className="w-4 h-4 text-amber-700" />
+                      <span>Card Gateway Not Yet Configured</span>
+                    </div>
+                    <p>Online credit/debit card processing requires live Razorpay API keys (<code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code>). For security, raw card details are never collected directly in the browser. Please select <strong>UPI</strong>, <strong>QR Code</strong>, or <strong>Cash on Delivery</strong>.</p>
+                  </div>
+                )
               )}
 
               {paymentMethod === 'COD' && (

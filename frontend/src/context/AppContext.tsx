@@ -22,11 +22,13 @@ interface AppliedCoupon {
 }
 
 export interface AppContextType {
-  // Brand Configuration
+  // Brand Configuration & Public Content
   brandConfig: BrandConfig;
   setBrandConfig: (config: BrandConfig | ((prev: BrandConfig) => BrandConfig)) => void;
-  updateBrandConfig: (config: Partial<BrandConfig>) => void;
-  resetBrandConfig: () => void;
+  updateBrandConfig: (config: Partial<BrandConfig>) => Promise<void>;
+  resetBrandConfig: () => Promise<void>;
+  websiteContent: Record<string, string>;
+  refreshPublicContent: () => Promise<void>;
 
   // Authentication & Profile
   user: UserProfile | null;
@@ -74,7 +76,13 @@ export interface AppContextType {
   // Orders
   orders: Order[];
   refreshOrders: (overrideToken?: string) => Promise<void>;
-  placeOrder: (shippingAddress: Address, paymentMethod: any, notes?: string, customerDetails?: { email?: string; name?: string; phone?: string }) => Promise<Order>;
+  placeOrder: (
+    shippingAddress: Address,
+    paymentMethod: any,
+    notes?: string,
+    customerDetails?: { email?: string; name?: string; phone?: string },
+    paymentProof?: Record<string, any>
+  ) => Promise<Order>;
 
   // Custom Mandir
   customRequests: CustomMandirRequest[];
@@ -123,6 +131,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
+  const [websiteContent, setWebsiteContent] = useState<Record<string, string>>({});
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(() => {
     const saved = localStorage.getItem('akshar_brand_config');
     if (!saved) return DEFAULT_BRAND_CONFIG;
@@ -274,13 +283,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [token]);
 
+  // Fetch public website content & brand config
+  const refreshPublicContent = useCallback(async () => {
+    try {
+      const res = await api.content.getPublic();
+      if (res.success && res.data) {
+        if (res.data.content && typeof res.data.content === 'object') {
+          setWebsiteContent(res.data.content);
+        }
+        const serverBrand = res.data.settings?.BRAND_CONFIG;
+        if (serverBrand && typeof serverBrand === 'object') {
+          const merged: BrandConfig = {
+            ...DEFAULT_BRAND_CONFIG,
+            ...serverBrand,
+            logoUrl:
+              serverBrand.logoUrl && String(serverBrand.logoUrl).trim() !== ''
+                ? serverBrand.logoUrl
+                : DEFAULT_BRAND_CONFIG.logoUrl,
+          };
+          setBrandConfig(merged);
+          localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
+        }
+      }
+    } catch (err) {
+      console.warn('Could not fetch public content:', err);
+    }
+  }, []);
+
   // Initial load
   useEffect(() => {
+    refreshPublicContent();
     refreshCategories();
     refreshProducts();
     refreshCart();
     refreshWishlist();
-  }, [refreshCategories, refreshProducts, refreshCart, refreshWishlist]);
+  }, [refreshPublicContent, refreshCategories, refreshProducts, refreshCart, refreshWishlist]);
 
   // When token changes, load user-specific data
   useEffect(() => {
@@ -592,10 +629,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Orders
   const placeOrder = async (
-    shippingAddress: Address, 
-    paymentMethod: any, 
+    shippingAddress: Address,
+    paymentMethod: any,
     notes?: string,
-    customerDetails?: { email?: string; name?: string; phone?: string }
+    customerDetails?: { email?: string; name?: string; phone?: string },
+    paymentProof?: Record<string, any>
   ): Promise<Order> => {
     const orderItems = cart.map(i => ({
       productId: i.productId,
@@ -615,6 +653,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       items: orderItems,
       couponCode: appliedCoupon?.code || null,
       paymentMethod: String(paymentMethod),
+      paymentProof: paymentProof || null,
       notes: notes || null,
     });
 
@@ -683,17 +722,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Brand config
-  const updateBrandConfig = (updates: Partial<BrandConfig>) => {
+  // Brand config (persisted to backend when logged in as admin + cached locally)
+  const updateBrandConfig = async (updates: Partial<BrandConfig>) => {
     const updated = { ...brandConfig, ...updates };
     setBrandConfig(updated);
     localStorage.setItem('akshar_brand_config', JSON.stringify(updated));
+    if (user?.role === 'ADMIN') {
+      try {
+        await api.content.updateSetting(
+          'BRAND_CONFIG',
+          updated,
+          'Public Brand, Logo, Contact & Owners Config',
+          true
+        );
+      } catch (err: any) {
+        showToast(err.message || 'Saved locally, but failed to persist settings to server.', 'warning');
+        return;
+      }
+    }
     showToast('Brand settings updated.', 'success');
   };
 
-  const resetBrandConfig = () => {
+  const resetBrandConfig = async () => {
     setBrandConfig(DEFAULT_BRAND_CONFIG);
     localStorage.removeItem('akshar_brand_config');
+    if (user?.role === 'ADMIN') {
+      try {
+        await api.content.updateSetting(
+          'BRAND_CONFIG',
+          DEFAULT_BRAND_CONFIG,
+          'Public Brand, Logo, Contact & Owners Config',
+          true
+        );
+      } catch {
+        // Ignore reset sync failure
+      }
+    }
     showToast('Brand settings reset to defaults.', 'info');
   };
 
@@ -760,6 +824,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBrandConfig,
         updateBrandConfig,
         resetBrandConfig,
+        websiteContent,
+        refreshPublicContent,
         toasts,
         showToast,
         removeToast,

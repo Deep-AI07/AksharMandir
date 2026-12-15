@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 import { BrandLogo } from '../common/BrandLogo';
 import { 
   Sparkles, 
@@ -20,13 +21,21 @@ export const Footer: React.FC = () => {
   const { showToast, brandConfig, categories } = useApp();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
+    if (!email.trim()) return;
+    try {
+      setSubscribing(true);
+      const res = await api.contact.subscribe(email.trim());
       setSubscribed(true);
-      showToast('Thank you for subscribing to our Tradition journal!', 'success');
+      showToast(res.message || 'Thank you for subscribing to our Tradition journal!', 'success');
       setEmail('');
+    } catch (err: any) {
+      showToast(err.message || 'Could not subscribe. Please check your email.', 'error');
+    } finally {
+      setSubscribing(false);
     }
   };
 

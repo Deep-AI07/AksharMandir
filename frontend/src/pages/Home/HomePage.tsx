@@ -25,8 +25,9 @@ export const HomePage: React.FC = () => {
     addToCart, 
     toggleWishlist, 
     isInWishlist, 
-    formatPrice, 
-    setQuickViewProduct 
+    formatPrice,
+    setQuickViewProduct,
+    websiteContent,
   } = useApp();
 
   const navigate = useNavigate();
@@ -49,16 +50,23 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fdcc87]/15 border border-[#fdcc87]/30 text-[#fdcc87] text-xs font-semibold tracking-wider uppercase backdrop-blur-sm">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Generational Vedic Craftsmanship</span>
+                <span>{websiteContent.hero_badge || 'Generational Vedic Craftsmanship'}</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-[#fbf9f8] tracking-tight leading-[1.15]">
-                Your Pooja Ghar, <br />
-                <span className="text-[#fdcc87] italic font-normal">Crafted Beautifully.</span>
+                {websiteContent.hero_title ? (
+                  websiteContent.hero_title
+                ) : (
+                  <>
+                    Your Pooja Ghar, <br />
+                    <span className="text-[#fdcc87] italic font-normal">Crafted Beautifully.</span>
+                  </>
+                )}
               </h1>
 
               <p className="text-base sm:text-lg text-stone-200 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Bring devotion, peace, and positive energy into your home. Hand-carved from seasoned solid Sheesham and Burma Teak, designed according to authentic Vastu Shastra principles.
+                {websiteContent.hero_subtitle ||
+                  'Bring devotion, peace, and positive energy into your home. Hand-carved from seasoned solid Sheesham and Burma Teak, designed according to authentic Vastu Shastra principles.'}
               </p>
 
               {/* CTAs */}

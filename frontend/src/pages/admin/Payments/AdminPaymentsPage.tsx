@@ -50,6 +50,16 @@ export const AdminPaymentsPage: React.FC = () => {
     fetchPayments();
   };
 
+  const handleUpdatePaymentStatus = async (id: string, status: string) => {
+    try {
+      const res = await api.payments.updateStatus(id, status);
+      showToast(res.message || `Payment updated to ${status}.`, 'success');
+      fetchPayments();
+    } catch (err: any) {
+      showToast(err.message || 'Error updating payment status.', 'error');
+    }
+  };
+
   const getMethodIcon = (method: string) => {
     switch (method) {
       case 'UPI': return <Building2 className="w-4 h-4 text-[#570000]" />;
@@ -125,14 +135,18 @@ export const AdminPaymentsPage: React.FC = () => {
                 <th className="p-4">Payment Method</th>
                 <th className="p-4">Amount</th>
                 <th className="p-4">Settlement Status</th>
+                <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eae5e2]">
-              {payments.map((p) => (
+              {payments.map((p) => {
+                const method = p.paymentMethod || p.method || 'UPI';
+                const txRef = p.transactionRef || p.transactionId || p.paymentId;
+                return (
                 <tr key={p.id} className="hover:bg-gray-50/80 transition-colors">
                   <td className="p-4">
-                    <strong className="font-mono text-gray-800 block">{p.transactionId}</strong>
-                    <span className="text-[11px] text-gray-400">{new Date(p.createdAt).toLocaleDateString('en-IN')}</span>
+                    <strong className="font-mono text-gray-800 block">{txRef}</strong>
+                    <span className="text-[11px] text-gray-400">{p.paymentId} • {new Date(p.createdAt).toLocaleDateString('en-IN')}</span>
                   </td>
 
                   <td className="p-4 font-mono font-bold text-[#570000]">
@@ -146,8 +160,8 @@ export const AdminPaymentsPage: React.FC = () => {
 
                   <td className="p-4">
                     <div className="flex items-center gap-2">
-                      {getMethodIcon(p.method)}
-                      <span className="font-semibold text-gray-800">{p.method}</span>
+                      {getMethodIcon(method)}
+                      <span className="font-semibold text-gray-800">{method}</span>
                     </div>
                   </td>
 
@@ -166,8 +180,28 @@ export const AdminPaymentsPage: React.FC = () => {
                       {p.status}
                     </span>
                   </td>
+
+                  <td className="p-4 text-right space-x-2">
+                    {p.status === 'PENDING' && (
+                      <>
+                        <button
+                          onClick={() => handleUpdatePaymentStatus(p.id, 'SUCCESS')}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                        >
+                          Verify Paid
+                        </button>
+                        <button
+                          onClick={() => handleUpdatePaymentStatus(p.id, 'FAILED')}
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold"
+                        >
+                          Mark Failed
+                        </button>
+                      </>
+                    )}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

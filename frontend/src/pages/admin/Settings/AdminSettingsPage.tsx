@@ -141,9 +141,9 @@ export const AdminSettingsPage: React.FC = () => {
     });
   };
 
-  const handleSaveLogoAndBrand = (e?: React.FormEvent) => {
+  const handleSaveLogoAndBrand = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    updateBrandConfig({
+    await updateBrandConfig({
       name: storeName.trim(),
       brandName: storeName.trim(),
       tagline: tagline.trim(),
@@ -152,31 +152,28 @@ export const AdminSettingsPage: React.FC = () => {
       primaryColor,
       accentColor,
     });
-    showToast('Brand logo, emblem & theme colors updated successfully!', 'success');
   };
 
-  const handleSaveOwners = (e?: React.FormEvent) => {
+  const handleSaveOwners = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    updateBrandConfig({
+    await updateBrandConfig({
       owners,
       ownersSectionTitle: ownersSectionTitle.trim(),
     });
-    showToast(`Shop Owners list (${owners.length} profiles) and header title updated successfully!`, 'success');
   };
 
-  const handleSaveContact = (e?: React.FormEvent) => {
+  const handleSaveContact = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    updateBrandConfig({
+    await updateBrandConfig({
       supportPhone: supportPhone.trim(),
       supportEmail: supportEmail.trim(),
       workshopLocations: workshopLocations.trim(),
     });
-    showToast('Helpline phone, email & workshop locations updated successfully!', 'success');
   };
 
-  const handleSaveAll = (e?: React.FormEvent) => {
+  const handleSaveAll = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    updateBrandConfig({
+    await updateBrandConfig({
       name: storeName.trim(),
       brandName: storeName.trim(),
       tagline: tagline.trim(),
@@ -190,7 +187,6 @@ export const AdminSettingsPage: React.FC = () => {
       owners,
       ownersSectionTitle: ownersSectionTitle.trim(),
     });
-    showToast('All store settings, logo, owners, and contact details updated successfully!', 'success');
   };
 
   const handleReset = () => {

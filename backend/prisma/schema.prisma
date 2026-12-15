@@ -358,3 +358,20 @@ model StoreSetting {
 
   @@index([key])
 }
+
+model ContactInquiry {
+  id         String   @id @default(cuid())
+  type       String   @default("INQUIRY") // INQUIRY, NEWSLETTER
+  name       String?
+  email      String
+  phone      String?
+  message    String?
+  status     String   @default("NEW") // NEW, CONTACTED, RESOLVED
+  adminNotes String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([type])
+  @@index([status])
+  @@index([email])
+}

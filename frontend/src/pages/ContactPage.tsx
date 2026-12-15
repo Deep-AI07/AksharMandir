@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle2, Sparkles } from 'lucide-react';
+import { api } from '../services/api';
+import { Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from 'lucide-react';
 
 export const ContactPage: React.FC = () => {
   const { brandConfig, showToast } = useApp();
@@ -9,12 +10,29 @@ export const ContactPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    showToast('Your inquiry has been received! Our mandir specialist will contact you within 24 hours.', 'success');
+    setSubmitting(true);
+    try {
+      const res = await api.contact.submit({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        message: message.trim(),
+      });
+      setSubmitted(true);
+      showToast(
+        res.message || 'Your inquiry has been received! Our mandir specialist will contact you within 24 hours.',
+        'success'
+      );
+    } catch (err: any) {
+      showToast(err.message || 'Failed to submit inquiry. Please try again.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -145,10 +163,11 @@ export const ContactPage: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="px-8 py-3.5 rounded-xl bg-[#570000] text-white hover:bg-[#800000] text-xs font-bold shadow-md flex items-center gap-2 transition-all"
+                  disabled={submitting}
+                  className="px-8 py-3.5 rounded-xl bg-[#570000] text-white hover:bg-[#800000] text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Send Inquiry</span>
+                  <span>{submitting ? 'Sending...' : 'Send Inquiry'}</span>
                 </button>
               </form>
             )}

@@ -4,13 +4,14 @@ import { useApp } from '../../../context/AppContext';
 import { Globe, Save, Upload, Sparkles, AlertCircle } from 'lucide-react';
 
 export const AdminContentPage: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, refreshPublicContent } = useApp();
 
   const [loading, setLoading] = useState(true);
-  const [heroBadge, setHeroBadge] = useState('Handcrafted Home Mandirs for Indian Homes');
-  const [heroTitle, setHeroTitle] = useState('Handcrafted Teak & Sheesham Temple Mandirs');
-  const [heroSubtitle, setHeroSubtitle] = useState('Every mandir is an architectural masterpiece, sculpted from seasoned timber according to Vedic Shilpa Shastra canons.');
-  const [announcementText, setAnnouncementText] = useState('✨ Akshar Mandir — Handcrafted Solid Timber Mandirs | Free Pan-India White-Glove Setup');
+  const [saving, setSaving] = useState(false);
+  const [heroBadge, setHeroBadge] = useState('Generational Vedic Craftsmanship');
+  const [heroTitle, setHeroTitle] = useState('Your Pooja Ghar, Crafted Beautifully.');
+  const [heroSubtitle, setHeroSubtitle] = useState('Bring devotion, peace, and positive energy into your home. Hand-carved from seasoned solid Sheesham and Burma Teak, designed according to authentic Vastu Shastra principles.');
+  const [announcementText, setAnnouncementText] = useState('Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India White Glove Mandir Delivery');
   const [artisanStoryTitle, setArtisanStoryTitle] = useState('Four Generations of Vedic Woodcarving');
   const [artisanStoryText, setArtisanStoryText] = useState('Our master woodcarvers hail from the historic woodcraft corridor of Saharanpur. Every Gopuram kalash, acoustic bell niche, and floral jaali screen is sculpted by hand with spiritual devotion.');
 
@@ -18,14 +19,15 @@ export const AdminContentPage: React.FC = () => {
     setLoading(true);
     api.content.getPublic()
       .then(res => {
-        if (res.success && res.data.content) {
-          const c = res.data.content;
-          if (c['hero_badge']) setHeroBadge(c['hero_badge']);
-          if (c['hero_title']) setHeroTitle(c['hero_title']);
-          if (c['hero_subtitle']) setHeroSubtitle(c['hero_subtitle']);
-          if (c['announcement_bar']) setAnnouncementText(c['announcement_bar']);
-          if (c['artisan_story_title']) setArtisanStoryTitle(c['artisan_story_title']);
-          if (c['artisan_story_text']) setArtisanStoryText(c['artisan_story_text']);
+        if (res.success && res.data) {
+          const c = res.data.content || {};
+          const s = res.data.sections || {};
+          if (c['hero_badge'] || s['hero_badge']?.title) setHeroBadge(c['hero_badge'] || s['hero_badge'].title);
+          if (c['hero_title'] || s['hero_title']?.title) setHeroTitle(c['hero_title'] || s['hero_title'].title);
+          if (c['hero_subtitle'] || s['hero_subtitle']?.title) setHeroSubtitle(c['hero_subtitle'] || s['hero_subtitle'].title);
+          if (c['announcement_bar'] || s['announcement_bar']?.title) setAnnouncementText(c['announcement_bar'] || s['announcement_bar'].title);
+          if (c['artisan_story_title'] || s['artisan_story_title']?.title) setArtisanStoryTitle(c['artisan_story_title'] || s['artisan_story_title'].title);
+          if (c['artisan_story_text'] || s['artisan_story_text']?.title) setArtisanStoryText(c['artisan_story_text'] || s['artisan_story_text'].title);
         }
       })
       .catch(err => {
@@ -39,15 +41,21 @@ export const AdminContentPage: React.FC = () => {
   const handleSaveContent = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.content.upsertContent('hero_badge', heroBadge, 'Home Banner Badge');
-      await api.content.upsertContent('hero_title', heroTitle, 'Hero Headline');
-      await api.content.upsertContent('hero_subtitle', heroSubtitle, 'Hero Subtitle');
-      await api.content.upsertContent('announcement_bar', announcementText, 'Top Bar Notice');
-      await api.content.upsertContent('artisan_story_title', artisanStoryTitle, 'Story Title');
-      await api.content.upsertContent('artisan_story_text', artisanStoryText, 'Story Paragraph');
+      setSaving(true);
+      await Promise.all([
+        api.content.upsertContent('hero_badge', heroBadge, 'Home Banner Badge'),
+        api.content.upsertContent('hero_title', heroTitle, 'Hero Headline'),
+        api.content.upsertContent('hero_subtitle', heroSubtitle, 'Hero Subtitle'),
+        api.content.upsertContent('announcement_bar', announcementText, 'Top Bar Notice'),
+        api.content.upsertContent('artisan_story_title', artisanStoryTitle, 'Story Title'),
+        api.content.upsertContent('artisan_story_text', artisanStoryText, 'Story Paragraph'),
+      ]);
+      await refreshPublicContent();
       showToast('Website content updated successfully.', 'success');
     } catch (err: any) {
       showToast(err.message || 'Failed to update content.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -150,10 +158,11 @@ export const AdminContentPage: React.FC = () => {
 
         <button
           type="submit"
-          className="px-8 py-3.5 rounded-xl bg-[#570000] text-white hover:bg-[#800000] font-bold text-xs shadow-lg flex items-center gap-2 transition-all"
+          disabled={saving || loading}
+          className="px-8 py-3.5 rounded-xl bg-[#570000] text-white hover:bg-[#800000] font-bold text-xs shadow-lg flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
-          <span>Save Website Content</span>
+          <span>{saving ? 'Saving...' : 'Save Website Content'}</span>
         </button>
       </form>
     </div>

@@ -84,12 +84,16 @@ The backend is pre-configured to automatically serve `frontend/dist` and handle 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `PORT` | No | `5000` | Port for the backend server |
-| `NODE_ENV` | Yes | `production` | Enables production optimizations and security |
-| `JWT_SECRET` | Yes | - | Secret key used for signing JWT tokens |
+| `NODE_ENV` | Yes | `production` | Enables production optimizations, HSTS, and strict CORS/JWT checks |
+| `JWT_SECRET` | Yes | - | Strong random secret (`>= 32` chars) for signing JWT tokens (server refuses to start in prod if missing) |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
-| `DATABASE_URL` | Yes | `file:./dev.db` | Prisma database connection string |
-| `FRONTEND_URL` | No | `http://localhost:3000` | Allowed CORS origin (comma-separated for multiples) |
-| `PAYMENT_MODE` | No | `development` | Payment gateway mode |
+| `DATABASE_URL` | Yes | `file:./dev.db` | Prisma database connection string (use PostgreSQL on stateless/serverless hosts) |
+| `FRONTEND_URL` | Yes | `http://localhost:3000` | Primary allowed CORS origin |
+| `ALLOWED_ORIGINS` | No | - | Comma-separated additional allowed CORS origins |
+| `PAYMENT_MODE` | No | `manual` | `razorpay` for live card/UPI/QR checkout, or `manual` for UPI/QR verification + COD |
+| `RAZORPAY_KEY_ID` | Cond. | - | Razorpay Key ID (required when `PAYMENT_MODE=razorpay`) |
+| `RAZORPAY_KEY_SECRET` | Cond. | - | Razorpay Key Secret for HMAC signature verification |
+| `STORE_UPI_ID` | No | - | Merchant UPI VPA used for manual UPI/QR payments |
 | `STORE_NAME` | No | `Akshar Mandir` | Brand name for invoice headers |
 | `STORE_PHONE` | No | `+91 98765 43210` | Customer care phone |
 | `STORE_EMAIL` | No | `care@aksharmandir.com` | Customer care email |
@@ -108,10 +112,10 @@ The application database has been cleaned of all sample/mock orders, fake carts,
 
 ### Database Contents:
 - **8 Authentic Handcrafted Mandirs** with detailed specifications, wood types, finishes, dimensions, and high-resolution visuals.
-- **6 Mandir Categories**: Teakwood, Sheesham, Marble Carved, Wall Mounted, Floor Standing, Luxury Custom.
-- **Live Coupons**:
-  - `DIVINE10`: 10% off (up to ₹5,000) on orders above ₹10,000.
-  - `WELCOME500`: Flat ₹500 off on orders above ₹2,000.
+- **6 Mandir Categories**: Traditional Mandirs, Modern Mandirs, Home Mandirs, Temple Style Mandirs, Designer Mandirs, Compact Mandirs.
+- **Seeded Coupons**:
+  - `DIVINE10`: 10% off (up to ₹10,000) on orders above ₹10,000.
+  - `SHANTI5000`: Flat ₹5,000 off on orders above ₹40,000.
 - **Zero Mock Orders / Zero Fake Carts**: Pure real-time customer data only.
 
 ### Re-seeding / Initializing a Fresh Database:

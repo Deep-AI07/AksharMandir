@@ -150,6 +150,7 @@ export const api = {
 
   // Payments
   payments: {
+    getConfig: () => request<any>('/payments/config'),
     initiate: (body: any) => request<any>('/payments/initiate', { method: 'POST', body: JSON.stringify(body) }),
     getAdminPayments: (params: Record<string, any> = {}) => {
       const query = new URLSearchParams();
@@ -158,6 +159,11 @@ export const api = {
       });
       return request<any>(`/payments/admin/all?${query.toString()}`);
     },
+    updateStatus: (id: string, status: string, transactionRef?: string) =>
+      request<any>(`/payments/admin/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, transactionRef }),
+      }),
   },
 
   // Custom Orders
@@ -194,11 +200,37 @@ export const api = {
   content: {
     getPublic: () => request<any>('/content/public'),
     getAdminContent: () => request<any>('/content/admin'),
-    upsertContent: (key: string, value: string, description?: string) =>
-      request<any>('/content/admin/upsert', { method: 'POST', body: JSON.stringify({ key, value, description }) }),
+    upsertContent: (sectionKey: string, title: string, subtitle?: string) =>
+      request<any>('/content/admin/upsert', {
+        method: 'POST',
+        body: JSON.stringify({ sectionKey, title, subtitle }),
+      }),
     getAdminSettings: () => request<any>('/content/settings'),
-    updateSetting: (key: string, value: string, group?: string) =>
-      request<any>('/content/settings', { method: 'POST', body: JSON.stringify({ key, value, group }) }),
+    updateSetting: (key: string, value: any, description?: string, isPublic = false) =>
+      request<any>('/content/settings', {
+        method: 'POST',
+        body: JSON.stringify({ key, value, description, isPublic }),
+      }),
+  },
+
+  // Contact & Newsletter
+  contact: {
+    submit: (body: { name: string; phone: string; email?: string; message: string }) =>
+      request<any>('/contact', { method: 'POST', body: JSON.stringify(body) }),
+    subscribe: (email: string) =>
+      request<any>('/contact/subscribe', { method: 'POST', body: JSON.stringify({ email }) }),
+    getAdminInquiries: (params: Record<string, any> = {}) => {
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== '') query.append(key, String(val));
+      });
+      return request<any>(`/contact/admin/all?${query.toString()}`);
+    },
+    updateStatus: (id: string, status: string, adminNotes?: string) =>
+      request<any>(`/contact/admin/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, adminNotes }),
+      }),
   },
 
   // Admin Analytics & Customers
@@ -227,7 +259,9 @@ export const api = {
       formData.append('image', file);
 
       const token = localStorage.getItem('akshar_auth_token');
-      const headers: HeadersInit = {};
+      const headers: HeadersInit = {
+        'x-session-id': getSessionId(),
+      };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const res = await fetch(`${API_BASE_URL}/upload/image`, {
