@@ -132,11 +132,12 @@ for (const dir of candidateImageDirs) {
   }
 }
 
-// API Health Check
+// API Health Check (supports UptimeRobot GET/HEAD keep-alive pings)
 app.get(['/health', '/api/health'], (_req: Request, res: Response) => {
-  res.json({
+  res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
     service: 'Akshar Mandir Sanctum API',
     environment: process.env.NODE_ENV || 'development',
     version: '1.0.0',
