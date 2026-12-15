@@ -2,7 +2,7 @@
 
 const getApiBaseUrl = (): string => {
   if (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL) {
-    return (import.meta as any).env.VITE_API_URL;
+    return String((import.meta as any).env.VITE_API_URL).trim().replace(/\/+$/, '');
   }
   // In production browser environments, use relative '/api' if no custom URL specified
   if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {

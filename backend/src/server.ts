@@ -49,9 +49,11 @@ app.use(securityHeaders);
 app.use(sensitiveFileGuard);
 
 // 3. Configurable CORS (Strict allowlist in production)
+const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '');
 const configuredOrigins = [
-  ...FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean),
-  ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean) : []),
+  ...FRONTEND_URL.split(',').map(normalizeOrigin).filter(Boolean),
+  ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean) : []),
+  'https://akshar-mandir.vercel.app',
   ...(!IS_PRODUCTION
     ? ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5000', 'http://127.0.0.1:5000']
     : []),
