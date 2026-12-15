@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs';
 
 import { getJwtSecret, IS_PRODUCTION } from './config/env.js';
+import prisma from './config/prisma.js';
 import authRoutes from './routes/auth.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import productRoutes from './routes/product.routes.js';
@@ -92,6 +93,30 @@ app.use(
     },
   })
 );
+
+// Database fallback for uploaded assets when Render's ephemeral disk resets
+app.get('/uploads/:filename', async (req: Request, res: Response) => {
+  try {
+    const filename = path.basename(req.params.filename || '');
+    if (!filename) {
+      res.status(404).end();
+      return;
+    }
+    const asset = await prisma.uploadedAsset.findUnique({ where: { filename } });
+    if (!asset) {
+      res.status(404).json({ success: false, message: 'Uploaded asset not found.' });
+      return;
+    }
+    const buf = Buffer.from(asset.data, 'base64');
+    res.setHeader('Content-Type', asset.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.send(buf);
+  } catch {
+    res.status(500).end();
+  }
+});
 
 // Serve static public images folder (including mandirs gallery)
 const candidateImageDirs = [

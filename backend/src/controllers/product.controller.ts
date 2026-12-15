@@ -283,13 +283,30 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    const categoryExists = await prisma.category.findUnique({ where: { id: categoryId } });
+    if (!categoryExists) {
+      res.status(400).json({ success: false, message: 'Selected category does not exist.' });
+      return;
+    }
+
     let slug = slugify(title);
     const existingSlug = await prisma.product.findUnique({ where: { slug } });
     if (existingSlug) {
       slug = `${slug}-${Date.now().toString().slice(-4)}`;
     }
 
-    const autoSku = sku || `AKM-${slug.slice(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+    const cleanSku = sku ? String(sku).trim() : `AKM-${slug.slice(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+    const existingSku = await prisma.product.findUnique({ where: { sku: cleanSku } });
+    if (existingSku) {
+      res.status(409).json({ success: false, message: `A product with SKU "${cleanSku}" already exists.` });
+      return;
+    }
+
+    const cleanImages = Array.isArray(images)
+      ? images
+          .map((img: any) => (typeof img === 'string' ? img.trim() : img?.url ? String(img.url).trim() : ''))
+          .filter(Boolean)
+      : [];
 
     const numOrigPrice = originalPrice ? parseFloat(originalPrice) : numPrice;
     const discount = numOrigPrice > numPrice ? Math.round(((numOrigPrice - numPrice) / numOrigPrice) * 100) : 0;
@@ -298,12 +315,12 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
       data: {
         title: title.trim(),
         slug,
-        sku: autoSku,
+        sku: cleanSku,
         categoryId,
         price: numPrice,
         originalPrice: numOrigPrice,
         discountPercentage: discount,
-        stockQuantity: parseInt(stockQuantity, 10) || 0,
+        stockQuantity: parsedStock,
         material: material || 'Teak Wood',
         dimensions: dimensions || '36"W x 20"D x 48"H',
         mountingType: mountingType || 'Floor Rested',
@@ -323,8 +340,8 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
         isNew: Boolean(isNew),
         status: status || 'ACTIVE',
         images: {
-          create: Array.isArray(images) && images.length > 0
-            ? images.map((url: string, idx: number) => ({
+          create: cleanImages.length > 0
+            ? cleanImages.map((url: string, idx: number) => ({
                 url,
                 displayOrder: idx,
                 isPrimary: idx === 0,
@@ -431,18 +448,33 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
       }
     }
 
+    if (sku !== undefined && String(sku).trim() !== existing.sku) {
+      const skuConflict = await prisma.product.findFirst({
+        where: { sku: String(sku).trim(), NOT: { id } },
+      });
+      if (skuConflict) {
+        res.status(409).json({ success: false, message: `SKU "${String(sku).trim()}" is already used by another product.` });
+        return;
+      }
+    }
+
     // Handle image updates if array is provided
     if (Array.isArray(images)) {
+      const cleanImages = images
+        .map((img: any) => (typeof img === 'string' ? img.trim() : img?.url ? String(img.url).trim() : ''))
+        .filter(Boolean);
       await prisma.productImage.deleteMany({ where: { productId: id } });
-      await prisma.productImage.createMany({
-        data: images.map((url: string, idx: number) => ({
-          productId: id,
-          url,
-          displayOrder: idx,
-          isPrimary: idx === 0,
-          altText: `${title || existing.title} view ${idx + 1}`
-        }))
-      });
+      if (cleanImages.length > 0) {
+        await prisma.productImage.createMany({
+          data: cleanImages.map((url: string, idx: number) => ({
+            productId: id,
+            url,
+            displayOrder: idx,
+            isPrimary: idx === 0,
+            altText: `${title || existing.title} view ${idx + 1}`,
+          })),
+        });
+      }
     }
 
     const updated = await prisma.product.update({

@@ -61,7 +61,9 @@ export const AdminProductsPage: React.FC = () => {
   const [imageUrls, setImageUrls] = useState<string[]>([
     '/images/mandirs/mandir_royal_sheesham.jpg'
   ]);
+  const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
 
   const fetchAdminProducts = async () => {
     try {
@@ -156,6 +158,13 @@ export const AdminProductsPage: React.FC = () => {
     setImageUrls(prev => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
+  const handleAddImageUrl = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    setImageUrls(prev => [...prev, trimmed]);
+    setImageUrlInput('');
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !categoryId || !price) {
@@ -164,6 +173,7 @@ export const AdminProductsPage: React.FC = () => {
     }
 
     try {
+      setSavingProduct(true);
       const payload = {
         title: title.trim(),
         categoryId,
@@ -189,10 +199,10 @@ export const AdminProductsPage: React.FC = () => {
       };
 
       if (editingProduct) {
-        const res = await api.products.update(editingProduct.id, payload);
+        await api.products.update(editingProduct.id, payload);
         showToast(`Product "${title}" updated successfully!`, 'success');
       } else {
-        const res = await api.products.create(payload);
+        await api.products.create(payload);
         showToast(`New Product "${title}" created and published successfully!`, 'success');
       }
 
@@ -201,6 +211,8 @@ export const AdminProductsPage: React.FC = () => {
       await refreshProducts();
     } catch (err: any) {
       showToast(err.message || 'Error saving product.', 'error');
+    } finally {
+      setSavingProduct(false);
     }
   };
 
@@ -600,13 +612,36 @@ export const AdminProductsPage: React.FC = () => {
               </div>
 
               {/* Multi-Image Gallery */}
-              <div className="sm:col-span-2 space-y-2 pt-2 border-t border-[#eae5e2]">
-                <div className="flex justify-between items-center">
+              <div className="sm:col-span-2 space-y-3 pt-2 border-t border-[#eae5e2]">
+                <div className="flex flex-wrap justify-between items-center gap-2">
                   <label className="uppercase font-bold text-gray-500 block">Product Gallery Images ({imageUrls.length})</label>
-                  <label className="px-3 py-1 bg-[#570000] text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-[#800000]">
-                    + Upload Image
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  <label className="px-3 py-1.5 bg-[#570000] text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-[#800000]">
+                    {uploadingImage ? 'Uploading...' : '+ Upload Image (JPG/PNG/WEBP)'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageUpload}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
                   </label>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    placeholder="Or paste image URL (https://... or /images/mandirs/...)"
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] text-xs font-mono focus:outline-hidden focus:border-[#570000]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddImageUrl}
+                    className="px-3.5 py-2 rounded-xl border border-[#570000] text-[#570000] hover:bg-[#570000]/5 text-xs font-bold"
+                  >
+                    Add URL
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -672,9 +707,10 @@ export const AdminProductsPage: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 rounded-xl bg-[#570000] text-white text-xs font-bold hover:bg-[#800000]"
+                disabled={savingProduct || uploadingImage}
+                className="px-6 py-2 rounded-xl bg-[#570000] text-white text-xs font-bold hover:bg-[#800000] disabled:opacity-50"
               >
-                {editingProduct ? 'Update Product' : 'Create Product'}
+                {savingProduct ? 'Saving...' : editingProduct ? 'Update Product' : 'Create Product'}
               </button>
             </div>
           </form>

@@ -375,3 +375,14 @@ model ContactInquiry {
   @@index([status])
   @@index([email])
 }
+
+model UploadedAsset {
+  id        String   @id @default(cuid())
+  filename  String   @unique
+  mimeType  String
+  data      String   // Base64 encoded file bytes for ephemeral-disk persistence
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@index([filename])
+}

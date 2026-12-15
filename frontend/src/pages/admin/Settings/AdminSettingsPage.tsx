@@ -295,7 +295,7 @@ export const AdminSettingsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
               <label className="uppercase font-bold text-gray-600 block mb-1">
-                Upload Custom Logo Image (PNG, SVG, JPG)
+                Upload Custom Logo Image (PNG, JPG, WEBP)
               </label>
               <div className="flex items-center gap-2">
                 <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#570000] bg-[#570000]/5 hover:bg-[#570000]/10 cursor-pointer font-bold text-[#570000] transition-colors">
@@ -303,7 +303,7 @@ export const AdminSettingsPage: React.FC = () => {
                   <span>{uploadingLogo ? 'Uploading Logo...' : 'Browse & Upload Logo'}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleLogoFileUpload}
                     className="hidden"
                     disabled={uploadingLogo}

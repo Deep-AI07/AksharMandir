@@ -198,7 +198,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
                 <span>{uploadingImage ? 'Uploading...' : 'Upload Image File'}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handleImageFileChange}
                   disabled={uploadingImage}
                   className="hidden"
@@ -217,10 +217,10 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
             {useCustomImage ? (
               <div className="space-y-2">
                 <input
-                  type="url"
+                  type="text"
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://... or /uploads/..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] focus:outline-hidden focus:border-[#570000]"
                 />
                 {customImageUrl && (
