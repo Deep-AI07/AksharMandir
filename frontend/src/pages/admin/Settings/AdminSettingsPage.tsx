@@ -30,10 +30,10 @@ export const AdminSettingsPage: React.FC = () => {
   const { brandConfig, updateBrandConfig, showToast } = useApp();
 
   const [storeName, setStoreName] = useState(brandConfig.name || brandConfig.brandName || 'AKSHAR MANDIR');
-  const [tagline, setTagline] = useState(brandConfig.tagline || 'Divine Modernity');
-  const [supportPhone, setSupportPhone] = useState(brandConfig.supportPhone || '+91 98765 43210');
-  const [supportEmail, setSupportEmail] = useState(brandConfig.supportEmail || 'blessings@aksharmandir.com');
-  const [workshopLocations, setWorkshopLocations] = useState(brandConfig.workshopLocations || 'Saharanpur (Hardwood Crafting) & Jaipur (Carving Workshop)');
+  const [tagline, setTagline] = useState(brandConfig.tagline || 'MFG Wooden Temple • Since 1996');
+  const [supportPhone, setSupportPhone] = useState(brandConfig.supportPhone || '+91 9998954673');
+  const [supportEmail, setSupportEmail] = useState(brandConfig.supportEmail || 'vadgamadipak9696@gmail.com');
+  const [workshopLocations, setWorkshopLocations] = useState(brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
   const [primaryColor, setPrimaryColor] = useState(brandConfig.primaryColor || '#570000');
   const [accentColor, setAccentColor] = useState(brandConfig.accentColor || '#fdcc87');
   const [logoIcon, setLogoIcon] = useState<'temple' | 'om' | 'kalash'>(brandConfig.logoIcon || 'temple');
@@ -191,16 +191,16 @@ export const AdminSettingsPage: React.FC = () => {
 
   const handleReset = () => {
     setStoreName('AKSHAR MANDIR');
-    setTagline('Divine Modernity');
-    setSupportPhone('+91 98765 43210');
-    setSupportEmail('blessings@aksharmandir.com');
-    setWorkshopLocations('Saharanpur (Hardwood Crafting) & Jaipur (Carving Workshop)');
+    setTagline('MFG Wooden Temple • Since 1996');
+    setSupportPhone('+91 9998954673');
+    setSupportEmail('vadgamadipak9696@gmail.com');
+    setWorkshopLocations('Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
     setPrimaryColor('#570000');
     setAccentColor('#fdcc87');
     setLogoIcon('temple');
     setLogoUrl('');
     setOwners(DEFAULT_SHOP_OWNERS);
-    setOwnersSectionTitle('FOUNDER OWNER & CO-OWNER');
+    setOwnersSectionTitle('OWNER & CO-OWNER');
     setActiveOwnerTab(0);
     showToast('Settings reset to default configuration.', 'info');
   };

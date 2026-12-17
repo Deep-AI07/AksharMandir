@@ -57,8 +57,9 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-[#570000] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-[#1f1c1b] block text-sm">Artisan Ateliers & Workshops</strong>
-                  <p className="text-gray-500">{brandConfig.workshopLocations || 'Woodcraft Heritage Corridor, Saharanpur (UP) & Bengaluru (KA), India'}</p>
+                  <strong className="text-[#1f1c1b] block text-sm">Workshop &amp; Showroom Address (Since 1996)</strong>
+                  <p className="text-gray-500">{brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}</p>
+                  <p className="text-[11px] text-[#570000] font-semibold mt-1">Owner: Dipakbhai Vadgama • Co-Owner: Chirag Vadgama</p>
                 </div>
               </div>
 
@@ -66,7 +67,7 @@ export const ContactPage: React.FC = () => {
                 <Phone className="w-5 h-5 text-[#570000] shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-[#1f1c1b] block text-sm">Concierge Helpline / WhatsApp</strong>
-                  <p className="text-gray-500">{brandConfig.supportPhone || '+91 98765 43210'}</p>
+                  <p className="text-gray-500">{brandConfig.supportPhone || '+91 9998954673'}</p>
                   <p className="text-[11px] text-gray-400">Available Mon-Sat: 9:00 AM - 8:00 PM IST</p>
                 </div>
               </div>
@@ -75,15 +76,15 @@ export const ContactPage: React.FC = () => {
                 <Mail className="w-5 h-5 text-[#570000] shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-[#1f1c1b] block text-sm">Direct Email</strong>
-                  <p className="text-gray-500">{brandConfig.supportEmail || 'care@aksharmandir.com'}</p>
+                  <p className="text-gray-500">{brandConfig.supportEmail || 'vadgamadipak9696@gmail.com'}</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-[#570000] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-[#1f1c1b] block text-sm">Pan-India White Glove Dispatch</strong>
-                  <p className="text-gray-500">Every mandir is carefully crated in wooden pallets and assembled in your home by our temple specialists.</p>
+                  <strong className="text-[#1f1c1b] block text-sm">Our Specialties (MFG Wooden Temple)</strong>
+                  <p className="text-gray-500">Folding Mandir • Hand Carving • N.R.I. Sp. Mandir • Customize Design — safely packed for India &amp; N.R.I. delivery.</p>
                 </div>
               </div>
             </div>
@@ -131,7 +132,7 @@ export const ContactPage: React.FC = () => {
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
+                      placeholder="+91 9998954673"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000]"
                     />
                   </div>

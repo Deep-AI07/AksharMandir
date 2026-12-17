@@ -108,17 +108,17 @@ export const Footer: React.FC = () => {
             </p>
 
             <div className="pt-2 text-xs text-stone-400 space-y-2">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#fdcc87] shrink-0" />
-                <span>Ateliers: {brandConfig.workshopLocations || 'Saharanpur (UP) • Bengaluru (KA), India'}</span>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#fdcc87] shrink-0 mt-0.5" />
+                <span>{brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-[#fdcc87] shrink-0" />
-                <span>Customer Support: {brandConfig.supportPhone || '+91 98765 43210'}</span>
+                <span>Customer Support: {brandConfig.supportPhone || '+91 9998954673'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#fdcc87] shrink-0" />
-                <span>Direct Inquiries: {brandConfig.supportEmail || 'care@aksharmandir.com'}</span>
+                <span>Direct Inquiries: {brandConfig.supportEmail || 'vadgamadipak9696@gmail.com'}</span>
               </div>
             </div>
           </div>

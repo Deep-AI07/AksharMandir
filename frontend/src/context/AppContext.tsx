@@ -648,7 +648,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const res = await api.orders.create({
       customerName: customerDetails?.name || shippingAddress.fullName || user?.name || 'Valued Customer',
       customerEmail: customerDetails?.email || user?.email || (shippingAddress as any).email || 'customer@aksharmandir.com',
-      customerPhone: customerDetails?.phone || shippingAddress.phone || user?.phone || '+91 98765 43210',
+      customerPhone: customerDetails?.phone || shippingAddress.phone || user?.phone || '+91 9998954673',
       shippingAddress,
       items: orderItems,
       couponCode: appliedCoupon?.code || null,

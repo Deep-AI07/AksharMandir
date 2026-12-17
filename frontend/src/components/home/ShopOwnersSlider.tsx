@@ -71,7 +71,7 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
           <div className="flex items-center justify-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-[#fdcc87]" />
             <span className="text-xs sm:text-sm font-serif font-bold uppercase tracking-widest text-[#fdcc87]">
-              {brandConfig.ownersSectionTitle || 'FOUNDER OWNER & CO-OWNER'}
+              {brandConfig.ownersSectionTitle || 'OWNER & CO-OWNER'}
             </span>
             <Sparkles className="w-3.5 h-3.5 text-[#fdcc87]" />
           </div>
@@ -87,7 +87,7 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
             {owners.map((owner, idx) => (
               <div key={owner.id || idx} className="w-full h-full shrink-0 relative">
                 <img
-                  src={owner.image || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80'}
+                  src={owner.image || '/images/mandirs/mandir_royal_sheesham.jpg'}
                   alt={owner.name}
                   onError={handleImageError}
                   className="w-full h-full object-cover object-top"
@@ -167,7 +167,7 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
             </div>
 
             <span className="text-[11px] text-[#fdcc87] font-bold tracking-wider uppercase">
-              Vedic Sthapati
+              Since 1996
             </span>
           </div>
         </div>

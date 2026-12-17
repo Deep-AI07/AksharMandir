@@ -9,13 +9,13 @@ export const AboutPage: React.FC = () => {
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fdcc87]/20 text-[#570000] text-xs font-semibold uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
-          <span>Generational Woodcraft Heritage</span>
+          <span>MFG Wooden Temple • Since 1996</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#1f1c1b] leading-tight">
-          Crafting Beautiful Pooja Ghar Mandirs for Modern Homes
+          Handcrafted Wooden Temples from Jam Khambhalia Since 1996
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          At Akshar Mandir, we preserve centuries of Gujarati and Indian woodcarving traditions, handcrafting home mandirs that bring peace, positive energy, and Bhakti at Home into everyday family life.
+          Led by <strong>Dipakbhai Vadgama</strong> (Owner) and <strong>Chirag Vadgama</strong> (Co-Owner), Akshar Mandir crafts Folding Mandirs, intricate Hand Carving shrines, N.R.I. Special Mandirs, and Customize Designs from Bethak Road, Jam Khambhalia (Dist. Devbhoomi Dwarka).
         </p>
       </div>
 

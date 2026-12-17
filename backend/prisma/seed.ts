@@ -578,13 +578,12 @@ async function main() {
       key: 'STORE_INFO',
       value: JSON.stringify({
         name: 'AKSHAR MANDIR',
-        tagline: 'Sacred Sanctums, Masterfully Handcrafted',
-        phone: '+91 98765 43210',
-        email: 'care@aksharmandir.com',
-        address: 'Artisan Works, Heritage Woodcraft Corridor, Saharanpur & Bengaluru, India',
-        gstNumber: '29ABCDE1234F1Z5',
+        tagline: 'MFG Wooden Temple • Since 1996',
+        phone: '+91 9998954673',
+        email: 'vadgamadipak9696@gmail.com',
+        address: 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka',
         currencySymbol: '₹',
-        paymentMode: 'development'
+        paymentMode: 'manual'
       }),
       description: 'Primary Store Identity and Contact Details',
       isPublic: true,

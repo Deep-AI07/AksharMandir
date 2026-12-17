@@ -8,9 +8,9 @@ export const formatCurrency = (amount: number): string => {
 
 export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => {
   const brandName = brandConfig?.brandName || 'AKSHAR MANDIR';
-  const tagline = brandConfig?.tagline || 'Divine Modernity • Handcrafted Home Mandirs';
-  const supportEmail = brandConfig?.supportEmail || 'blessings@aksharmandir.com';
-  const supportPhone = brandConfig?.supportPhone || '+91 98765 43210';
+  const tagline = brandConfig?.tagline || 'MFG Wooden Temple • Since 1996';
+  const supportEmail = brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com';
+  const supportPhone = brandConfig?.supportPhone || '+91 9998954673';
   const primaryColor = brandConfig?.primaryColor || '#570000';
 
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString('en-IN', {
@@ -337,7 +337,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
           <!-- Footer -->
           <div class="footer-note">
             Thank you for choosing ${brandName}. May this mandir bring peace, prosperity, and Bhakti at Home to your family.<br/>
-            For care instructions, custom sizing, or assistance: ${supportEmail} • +91 98765 43210
+            For care instructions, custom sizing, or assistance: ${supportEmail} • ${supportPhone}
           </div>
         </div>
       </body>

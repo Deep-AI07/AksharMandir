@@ -124,11 +124,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   {brandConfig?.brandName || 'AKSHAR MANDIR'}
                 </h2>
                 <p className="text-[11px] text-gray-500 font-medium">
-                  {brandConfig?.tagline || 'Divine Modernity • Handcrafted Home Mandirs'}
+                  {brandConfig?.tagline || 'MFG Wooden Temple • Since 1996'}
                 </p>
                 <p className="text-[10px] text-stone-500 mt-1">
-                  Vedic Dimensions &amp; Seasoned Hardwood Mandir Workshop<br />
-                  {brandConfig?.supportPhone || '+91 98765 43210'} • {brandConfig?.supportEmail || 'blessings@aksharmandir.com'}
+                  {brandConfig?.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}<br />
+                  {brandConfig?.supportPhone || '+91 9998954673'} • {brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com'}
                 </p>
               </div>
 
@@ -243,7 +243,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             {/* Footer Blessings */}
             <div className="border-t border-dashed border-[#eae5e2] pt-3 text-center text-[10px] text-gray-400">
               May this mandir bring peace, prosperity, and Bhakti at Home to your family.<br />
-              Need custom modifications or support? Contact: {brandConfig?.supportEmail || 'blessings@aksharmandir.com'}
+              Need custom modifications or support? Contact: {brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com'}
             </div>
           </div>
         </div>

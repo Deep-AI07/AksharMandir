@@ -50,7 +50,7 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fdcc87]/15 border border-[#fdcc87]/30 text-[#fdcc87] text-xs font-semibold tracking-wider uppercase backdrop-blur-sm">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{websiteContent.hero_badge || 'Generational Vedic Craftsmanship'}</span>
+                <span>{websiteContent.hero_badge || 'MFG Wooden Temple • Since 1996'}</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-[#fbf9f8] tracking-tight leading-[1.15]">
@@ -66,8 +66,20 @@ export const HomePage: React.FC = () => {
 
               <p className="text-base sm:text-lg text-stone-200 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {websiteContent.hero_subtitle ||
-                  'Bring devotion, peace, and positive energy into your home. Hand-carved from seasoned solid Sheesham and Burma Teak, designed according to authentic Vastu Shastra principles.'}
+                  'Manufacturing handcrafted wooden temples since 1996 in Jam Khambhalia. Specializing in Folding Mandirs, Hand Carving, N.R.I. Special Mandirs & Custom Designs.'}
               </p>
+
+              {/* Card Specialty Badges */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                {['Folding Mandir', 'Hand Carving', 'N.R.I. Sp. Mandir', 'Customize Design'].map((item) => (
+                  <span
+                    key={item}
+                    className="px-3 py-1 rounded-lg bg-[#8b0000]/80 border border-[#fdcc87]/30 text-[#fbf9f8] text-xs font-semibold tracking-wide"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
 
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
@@ -93,16 +105,16 @@ export const HomePage: React.FC = () => {
               {/* Trust Indicators */}
               <div className="pt-6 border-t border-white/15 grid grid-cols-3 gap-4 text-stone-300">
                 <div>
-                  <p className="text-2xl font-serif font-bold text-[#fdcc87]">15,000+</p>
-                  <p className="text-xs text-stone-400">Mandirs Delivered</p>
+                  <p className="text-2xl font-serif font-bold text-[#fdcc87]">Since 1996</p>
+                  <p className="text-xs text-stone-400">Wooden Temple Mfg.</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-serif font-bold text-[#fdcc87]">N.R.I. Sp.</p>
+                  <p className="text-xs text-stone-400">Folding & Export Mandirs</p>
                 </div>
                 <div>
                   <p className="text-2xl font-serif font-bold text-[#fdcc87]">100%</p>
-                  <p className="text-xs text-stone-400">Seasoned Timber</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-serif font-bold text-[#fdcc87]">4.9 / 5</p>
-                  <p className="text-xs text-stone-400">Customer Rating</p>
+                  <p className="text-xs text-stone-400">Hand Carving & Custom</p>
                 </div>
               </div>
             </div>
