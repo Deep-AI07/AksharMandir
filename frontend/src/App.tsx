@@ -14,6 +14,7 @@ import { HomePage } from './pages/Home/HomePage';
 const CatalogPage = lazy(() => import('./pages/Products/CatalogPage').then((m) => ({ default: m.CatalogPage })));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetails/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
 const CustomMandirPage = lazy(() => import('./pages/CustomMandir/CustomMandirPage').then((m) => ({ default: m.CustomMandirPage })));
+const WishlistPage = lazy(() => import('./pages/Wishlist/WishlistPage').then((m) => ({ default: m.WishlistPage })));
 const CartPage = lazy(() => import('./pages/Cart/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import('./pages/Checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
 const AccountPage = lazy(() => import('./pages/Account/AccountPage').then((m) => ({ default: m.AccountPage })));
@@ -90,6 +91,7 @@ export const AppContent: React.FC = () => {
           <Route path="/mandirs/:categorySlug" element={<StorefrontLayout><CatalogPage /></StorefrontLayout>} />
           <Route path="/product/:slug" element={<StorefrontLayout><ProductDetailPage /></StorefrontLayout>} />
           <Route path="/custom-mandir" element={<StorefrontLayout><CustomMandirPage /></StorefrontLayout>} />
+          <Route path="/wishlist" element={<StorefrontLayout><WishlistPage /></StorefrontLayout>} />
           <Route path="/cart" element={<StorefrontLayout><CartPage /></StorefrontLayout>} />
           <Route path="/checkout" element={<StorefrontLayout><CheckoutPage /></StorefrontLayout>} />
           <Route path="/account" element={<StorefrontLayout><AccountPage /></StorefrontLayout>} />
