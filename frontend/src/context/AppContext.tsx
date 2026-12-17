@@ -9,7 +9,7 @@ import {
   Address,
   ToastMessage
 } from '../types';
-import { BrandConfig, DEFAULT_BRAND_CONFIG } from '../config/branding';
+import { BrandConfig, DEFAULT_BRAND_CONFIG, normalizeBrandConfig } from '../config/branding';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../data/products';
 import { DEFAULT_MANDIR_IMAGE } from '../utils/imageUtils';
 import { api } from '../services/api';
@@ -136,12 +136,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = localStorage.getItem('akshar_brand_config');
     if (!saved) return DEFAULT_BRAND_CONFIG;
     try {
-      const parsed = JSON.parse(saved);
-      return {
-        ...DEFAULT_BRAND_CONFIG,
-        ...parsed,
-        logoUrl: parsed.logoUrl && parsed.logoUrl.trim() !== '' ? parsed.logoUrl : DEFAULT_BRAND_CONFIG.logoUrl,
-      };
+      return normalizeBrandConfig(JSON.parse(saved));
     } catch {
       return DEFAULT_BRAND_CONFIG;
     }
@@ -298,26 +293,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const serverBrand = res.data.settings?.BRAND_CONFIG;
         const storeInfo = res.data.settings?.STORE_INFO;
         if (serverBrand && typeof serverBrand === 'object') {
-          const merged: BrandConfig = {
-            ...DEFAULT_BRAND_CONFIG,
-            ...serverBrand,
-            logoUrl:
-              serverBrand.logoUrl && String(serverBrand.logoUrl).trim() !== ''
-                ? serverBrand.logoUrl
-                : DEFAULT_BRAND_CONFIG.logoUrl,
-          };
+          const merged = normalizeBrandConfig(serverBrand);
           setBrandConfig(merged);
           localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
         } else if (storeInfo && typeof storeInfo === 'object') {
-          const merged: BrandConfig = {
-            ...DEFAULT_BRAND_CONFIG,
+          const merged = normalizeBrandConfig({
             ...(storeInfo.name ? { brandName: storeInfo.name } : {}),
             ...(storeInfo.tagline ? { tagline: storeInfo.tagline } : {}),
             ...(storeInfo.phone ? { phone: storeInfo.phone } : {}),
             ...(storeInfo.secondaryPhone ? { secondaryPhone: storeInfo.secondaryPhone } : {}),
             ...(storeInfo.email ? { email: storeInfo.email } : {}),
             ...(storeInfo.address ? { address: storeInfo.address } : {}),
-          };
+          });
           setBrandConfig(merged);
           localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
         }

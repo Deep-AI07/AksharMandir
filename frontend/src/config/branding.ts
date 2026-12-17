@@ -53,3 +53,39 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   owners: DEFAULT_SHOP_OWNERS,
   ownersSectionTitle: 'FOUNDER, OWNER & CO-OWNER'
 };
+
+/**
+ * Normalizes a persisted BrandConfig (from server or localStorage) so required
+ * fields and the Founder profile (Thakarshibhai D. Vadgama) are present while
+ * preserving customized Owner / Co-Owner photos and details.
+ */
+export function normalizeBrandConfig(raw?: Partial<BrandConfig> | null): BrandConfig {
+  const merged: BrandConfig = {
+    ...DEFAULT_BRAND_CONFIG,
+    ...(raw || {}),
+    logoUrl:
+      raw?.logoUrl && String(raw.logoUrl).trim() !== ''
+        ? raw.logoUrl
+        : DEFAULT_BRAND_CONFIG.logoUrl,
+  };
+
+  const baseOwners =
+    Array.isArray(raw?.owners) && raw.owners.length > 0
+      ? raw.owners
+      : DEFAULT_SHOP_OWNERS;
+
+  const hasFounder = baseOwners.some((o) =>
+    /thakarshibhai/i.test(String(o?.name || ''))
+  );
+
+  merged.owners = hasFounder
+    ? baseOwners
+    : [{ ...DEFAULT_SHOP_OWNERS[0], id: 'founder-thakarshibhai' }, ...baseOwners];
+
+  const titleTrimmed = String(merged.ownersSectionTitle || '').trim();
+  if (!titleTrimmed || /^owner\s*(&|and|,)\s*co-owner$/i.test(titleTrimmed)) {
+    merged.ownersSectionTitle = 'FOUNDER, OWNER & CO-OWNER';
+  }
+
+  return merged;
+}
