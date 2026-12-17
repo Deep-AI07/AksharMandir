@@ -340,7 +340,7 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
           ? JSON.stringify(availableFinishes) 
           : JSON.stringify([colorFinish || 'Natural Teak Polish']),
         weight: weight || '35 kg',
-        warranty: warranty || '5 Years Structural',
+        warranty: warranty || 'Handcrafted Quality Promise',
         shortDescription: shortDescription || 'Handcrafted Sacred Mandir',
         fullDescription: fullDescription || 'Exquisitely hand-carved sacred mandir temple.',
         features: Array.isArray(features) ? JSON.stringify(features) : JSON.stringify([]),

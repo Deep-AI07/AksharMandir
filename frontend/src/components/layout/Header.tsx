@@ -82,6 +82,16 @@ export const Header: React.FC = () => {
 
   const activeCategories = categories.filter(c => c.isActive);
 
+  const isNavActive = (path: string, exact = true) =>
+    exact ? location.pathname === path : location.pathname.startsWith(path);
+
+  const mobileLinkClass = (active: boolean) =>
+    `block px-3 py-2.5 rounded-xl text-sm transition-all ${
+      active
+        ? 'bg-[#570000]/10 text-[#570000] font-bold border-l-4 border-[#570000]'
+        : 'font-semibold text-[#1f1c1b] hover:bg-[#f6f3f2] hover:text-[#570000]'
+    }`;
+
   return (
     <header id="main-header" className="sticky top-0 z-40 bg-[#fbf9f8]/95 backdrop-blur-md border-b border-[#eae5e2] transition-all">
       {/* Announcement Bar */}
@@ -275,10 +285,14 @@ export const Header: React.FC = () => {
             <Link
               to="/wishlist"
               id="header-wishlist-btn"
-              className="relative p-2 rounded-xl text-[#1f1c1b] hover:bg-[#f6f3f2] hover:text-[#570000] transition-colors"
+              className={`relative p-2 rounded-xl transition-colors ${
+                isNavActive('/wishlist')
+                  ? 'bg-[#570000]/10 text-[#570000]'
+                  : 'text-[#1f1c1b] hover:bg-[#f6f3f2] hover:text-[#570000]'
+              }`}
               aria-label="Wishlist"
             >
-              <Heart className="w-5 h-5" />
+              <Heart className="w-5 h-5" fill={isNavActive('/wishlist') ? 'currentColor' : 'none'} />
               {wishlist.length > 0 && (
                 <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#570000] text-white text-[10px] font-bold flex items-center justify-center">
                   {wishlist.length}
@@ -290,7 +304,11 @@ export const Header: React.FC = () => {
             <Link
               to="/cart"
               id="header-cart-btn"
-              className="relative p-2 rounded-xl text-[#1f1c1b] hover:bg-[#f6f3f2] hover:text-[#570000] transition-colors"
+              className={`relative p-2 rounded-xl transition-colors ${
+                isNavActive('/cart')
+                  ? 'bg-[#570000]/10 text-[#570000]'
+                  : 'text-[#1f1c1b] hover:bg-[#f6f3f2] hover:text-[#570000]'
+              }`}
               aria-label="Cart"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -462,39 +480,86 @@ export const Header: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-[#eae5e2] px-4 pt-2 pb-6 space-y-3">
-          <Link to="/" className="block py-2 text-sm font-semibold text-[#1f1c1b]">Home</Link>
-          <Link to="/mandirs" className="block py-2 text-sm font-semibold text-[#1f1c1b]">All Handcrafted Mandirs</Link>
-          <div className="pl-3 space-y-2 border-l-2 border-[#570000]/20">
-            <p className="text-[10px] uppercase tracking-wider font-bold text-[#7b581e]">Mandir Categories</p>
-            {activeCategories.map(c => (
-              <Link key={c.id} to={`/mandirs/${c.slug}`} className="flex items-center justify-between py-1 text-xs text-gray-600 font-medium">
-                <span>{c.name}</span>
-                {c.badge && (
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#fdcc87]/30 text-[#570000] font-bold">
-                    {c.badge}
-                  </span>
-                )}
-              </Link>
-            ))}
+        <div className="lg:hidden bg-white border-b border-[#eae5e2] px-4 pt-3 pb-6 space-y-2">
+          <Link to="/" className={mobileLinkClass(isNavActive('/'))}>Home</Link>
+          <Link to="/mandirs" className={mobileLinkClass(isNavActive('/mandirs'))}>All Handcrafted Mandirs</Link>
+          <div className="pl-3 space-y-1.5 border-l-2 border-[#570000]/20">
+            <p className="text-[10px] uppercase tracking-wider font-bold text-[#7b581e] px-2">Mandir Categories</p>
+            {activeCategories.map(c => {
+              const catActive = isNavActive(`/mandirs/${c.slug}`);
+              return (
+                <Link
+                  key={c.id}
+                  to={`/mandirs/${c.slug}`}
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                    catActive
+                      ? 'bg-[#570000]/10 text-[#570000] font-bold'
+                      : 'text-gray-600 font-medium hover:text-[#570000]'
+                  }`}
+                >
+                  <span>{c.name}</span>
+                  {c.badge && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#fdcc87]/30 text-[#570000] font-bold">
+                      {c.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </div>
-          <Link to="/custom-mandir" className="block py-2 text-sm font-semibold text-[#570000] flex items-center gap-1.5">
+          <Link
+            to="/custom-mandir"
+            className={`${mobileLinkClass(isNavActive('/custom-mandir'))} flex items-center gap-1.5`}
+          >
             <span>Bespoke Custom Mandir</span>
             <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
           </Link>
-          <Link to="/about" className="block py-2 text-sm font-semibold text-[#1f1c1b]">Heritage Story</Link>
-          <Link to="/contact" className="block py-2 text-sm font-semibold text-[#1f1c1b]">Contact & Workshop</Link>
+          <Link to="/about" className={mobileLinkClass(isNavActive('/about'))}>Heritage Story</Link>
+          <Link to="/contact" className={mobileLinkClass(isNavActive('/contact'))}>Contact &amp; Workshop</Link>
+          <Link to="/wishlist" className={mobileLinkClass(isNavActive('/wishlist'))}>
+            Saved Wishlist {wishlist.length > 0 ? `(${wishlist.length})` : ''}
+          </Link>
+          <Link to="/cart" className={mobileLinkClass(isNavActive('/cart'))}>
+            Shopping Cart {cartCount > 0 ? `(${cartCount})` : ''}
+          </Link>
 
           <div className="pt-4 border-t border-[#eae5e2] flex items-center justify-between">
             {isAuthenticated ? (
               <div className="flex items-center justify-between w-full">
-                <Link to="/account" className="text-xs font-bold text-[#570000]">My Account ({user?.name})</Link>
+                <Link
+                  to="/account"
+                  className={`text-xs px-3 py-1.5 rounded-lg ${
+                    isNavActive('/account', false)
+                      ? 'bg-[#570000]/10 text-[#570000] font-bold'
+                      : 'font-bold text-[#570000]'
+                  }`}
+                >
+                  My Account ({user?.name})
+                </Link>
                 <button onClick={logout} className="text-xs text-red-600 font-semibold">Logout</button>
               </div>
             ) : (
               <div className="flex gap-2 w-full">
-                <Link to="/login" className="flex-1 py-2 text-center text-xs font-bold bg-[#570000] text-white rounded-xl">Sign In</Link>
-                <Link to="/register" className="flex-1 py-2 text-center text-xs font-bold border border-[#eae5e2] rounded-xl">Register</Link>
+                <Link
+                  to="/login"
+                  className={`flex-1 py-2 text-center text-xs font-bold rounded-xl ${
+                    isNavActive('/login')
+                      ? 'bg-[#3e0000] text-[#fdcc87] ring-2 ring-[#570000]/30'
+                      : 'bg-[#570000] text-white'
+                  }`}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className={`flex-1 py-2 text-center text-xs font-bold rounded-xl border ${
+                    isNavActive('/register')
+                      ? 'border-[#570000] bg-[#570000]/10 text-[#570000]'
+                      : 'border-[#eae5e2] text-[#1f1c1b]'
+                  }`}
+                >
+                  Register
+                </Link>
               </div>
             )}
           </div>

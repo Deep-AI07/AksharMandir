@@ -65,7 +65,7 @@ model Product {
   colorFinish       String         // Natural Teak Polish, Dark Walnut, Antique Honey, Heritage Rosewood, Matte Ivory & Gold, Pure White PU
   availableFinishes String         // JSON string or comma-separated
   weight            String?        // e.g. "42 kg"
-  warranty          String?        @default("5 Years Structural")
+  warranty          String?        @default("Handcrafted Quality Promise")
   vastuNotes        String?
   features          String?        // JSON array string
   tags              String?        // JSON array or comma-separated

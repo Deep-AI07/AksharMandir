@@ -32,6 +32,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [storeName, setStoreName] = useState(brandConfig.name || brandConfig.brandName || 'AKSHAR MANDIR');
   const [tagline, setTagline] = useState(brandConfig.tagline || 'MFG Wooden Temple • Since 1996');
   const [supportPhone, setSupportPhone] = useState(brandConfig.supportPhone || '+91 9998954673');
+  const [secondaryPhone, setSecondaryPhone] = useState(brandConfig.secondaryPhone || '+91 9898214506');
   const [supportEmail, setSupportEmail] = useState(brandConfig.supportEmail || 'vadgamadipak9696@gmail.com');
   const [workshopLocations, setWorkshopLocations] = useState(brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
   const [primaryColor, setPrimaryColor] = useState(brandConfig.primaryColor || '#570000');
@@ -47,7 +48,7 @@ export const AdminSettingsPage: React.FC = () => {
       : DEFAULT_SHOP_OWNERS
   );
   const [ownersSectionTitle, setOwnersSectionTitle] = useState(
-    brandConfig.ownersSectionTitle || 'FOUNDER OWNER & CO-OWNER'
+    brandConfig.ownersSectionTitle || 'FOUNDER, OWNER & CO-OWNER'
   );
   const [activeOwnerTab, setActiveOwnerTab] = useState(0);
   const [uploadingOwnerIndex, setUploadingOwnerIndex] = useState<number | null>(null);
@@ -78,7 +79,7 @@ export const AdminSettingsPage: React.FC = () => {
       role: 'Co-Owner & Mandir Artisan',
       experience: '12 Years Vedic Woodcraft',
       bio: 'Dedicated to preserving traditional temple architecture with seasoned hardwood and auspicious proportions.',
-      image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+      image: '/images/default-avatar.svg',
       badge: 'Co-Owner'
     };
 
@@ -152,6 +153,7 @@ export const AdminSettingsPage: React.FC = () => {
     if (e) e.preventDefault();
     await updateBrandConfig({
       supportPhone: supportPhone.trim(),
+      secondaryPhone: secondaryPhone.trim(),
       supportEmail: supportEmail.trim(),
       workshopLocations: workshopLocations.trim(),
     });
@@ -164,6 +166,7 @@ export const AdminSettingsPage: React.FC = () => {
       brandName: storeName.trim(),
       tagline: tagline.trim(),
       supportPhone: supportPhone.trim(),
+      secondaryPhone: secondaryPhone.trim(),
       supportEmail: supportEmail.trim(),
       workshopLocations: workshopLocations.trim(),
       primaryColor,
@@ -179,6 +182,7 @@ export const AdminSettingsPage: React.FC = () => {
     setStoreName('AKSHAR MANDIR');
     setTagline('MFG Wooden Temple • Since 1996');
     setSupportPhone('+91 9998954673');
+    setSecondaryPhone('+91 9898214506');
     setSupportEmail('vadgamadipak9696@gmail.com');
     setWorkshopLocations('Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
     setPrimaryColor('#570000');
@@ -186,7 +190,7 @@ export const AdminSettingsPage: React.FC = () => {
     setLogoIcon('temple');
     setLogoUrl('');
     setOwners(DEFAULT_SHOP_OWNERS);
-    setOwnersSectionTitle('OWNER & CO-OWNER');
+    setOwnersSectionTitle('FOUNDER, OWNER & CO-OWNER');
     setActiveOwnerTab(0);
     showToast('Settings reset to default configuration.', 'info');
   };
@@ -644,7 +648,7 @@ export const AdminSettingsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="uppercase font-bold text-gray-600 block mb-1">Support Helpline / WhatsApp</label>
+              <label className="uppercase font-bold text-gray-600 block mb-1">Owner Helpline / WhatsApp</label>
               <input
                 type="text"
                 value={supportPhone}
@@ -654,6 +658,16 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
 
             <div>
+              <label className="uppercase font-bold text-gray-600 block mb-1">Co-Owner Phone / WhatsApp</label>
+              <input
+                type="text"
+                value={secondaryPhone}
+                onChange={(e) => setSecondaryPhone(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
               <label className="uppercase font-bold text-gray-600 block mb-1">Official Support Email</label>
               <input
                 type="email"

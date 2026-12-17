@@ -192,7 +192,7 @@ async function main() {
       colorFinish: 'Natural Teak Polish',
       availableFinishes: JSON.stringify(['Natural Teak Polish', 'Dark Walnut', 'Antique Honey', 'Heritage Rosewood']),
       weight: '42 kg',
-      warranty: '5 Years Structural',
+      warranty: 'Handcrafted Quality Promise',
       shortDescription: 'Handcrafted from seasoned North Indian Sheesham wood with intricate floral jaali carvings, solid brass bells, and a pull-out prasad tray.',
       fullDescription: 'The Royal Sheesham Wood Mandir is a testament to timeless Vedic craftsmanship. Sourced from ethically harvested and seasoned Indian rosewood (Sheesham), every arch and jharokha is hand-chiseled by master artisans of Saharanpur. It features dual slide-out storage drawers lined in pure red velvet, a heavy-duty pull-out bhog/diya tray, and an illuminated dome spire (Shikhara) designed to channel auspicious energy.',
       features: JSON.stringify([
@@ -232,7 +232,7 @@ async function main() {
       colorFinish: 'Matte Ivory & Gold',
       availableFinishes: JSON.stringify(['Matte Ivory & Gold', 'Pure White PU', 'Dark Walnut']),
       weight: '34 kg',
-      warranty: '5 Years Structural',
+      warranty: 'Handcrafted Quality Promise',
       shortDescription: 'Contemporary architectural home mandir featuring laser-cut Om back-illumination with warm LED gradient lighting and brushed gold inlays.',
       fullDescription: 'Merging sacred serenity with contemporary apartment aesthetics, the Aura Modern Temple features a luminous backlit acrylic-marble panel emitting a gentle 3000K warm glow. Sleek push-to-open soft-close drawers offer discreet storage for daily ritual essentials.',
       features: JSON.stringify([
@@ -271,7 +271,7 @@ async function main() {
       colorFinish: 'Antique Honey',
       availableFinishes: JSON.stringify(['Antique Honey', 'Natural Teak Polish', 'Heritage Rosewood']),
       weight: '86 kg',
-      warranty: '10 Years Structural',
+      warranty: 'Master Artisan Craftsmanship',
       shortDescription: 'Magnificent multi-tier Shikhar temple inspired by traditional Rajasthani Haveli architecture with dual carved pillars and ornate peacock arches.',
       fullDescription: 'For expansive homes seeking an authentic temple sanctuary, this Grand Haveli Mandir is sculpted from pure seasoned Burma Teak. Features multi-dome Gopurams, 4 hand-carved solid teak pillars with elephant capitals, triple bell arches, and extensive cabinet storage with brass lattice doors.',
       features: JSON.stringify([
@@ -311,7 +311,7 @@ async function main() {
       colorFinish: 'Antique Honey',
       availableFinishes: JSON.stringify(['Antique Honey', 'Natural Teak Polish', 'Dark Walnut']),
       weight: '16 kg',
-      warranty: '5 Years Structural',
+      warranty: 'Handcrafted Quality Promise',
       shortDescription: 'Space-conscious wall mounted pooja unit crafted for urban apartments, equipped with folding jaali doors and incense tray.',
       fullDescription: 'Designed expressly for modern high-rise apartments where floor space is precious. This compact shrine mounts securely to any wall with heavy-duty hidden steel brackets. It features folding lattice doors that allow ventilation while providing sanctum privacy when desired.',
       features: JSON.stringify([
@@ -350,7 +350,7 @@ async function main() {
       colorFinish: 'Dark Walnut',
       availableFinishes: JSON.stringify(['Dark Walnut', 'Natural Teak Polish', 'Heritage Rosewood']),
       weight: '38 kg',
-      warranty: '5 Years Structural',
+      warranty: 'Handcrafted Quality Promise',
       shortDescription: 'Solid teakwood mandir adorned with hand-hammered pure brass lotus blossom inlays and soft ambient spotlights.',
       fullDescription: 'An exquisite harmony of natural dark walnut polished teak and gleaming brass. The rear backboard showcases an intricately etched Sahasrara Lotus motif in real brass sheet inlay that reflects the warm overhead micro-spotlight.',
       features: JSON.stringify([
@@ -389,7 +389,7 @@ async function main() {
       colorFinish: 'Heritage Rosewood',
       availableFinishes: JSON.stringify(['Heritage Rosewood', 'Antique Honey', 'Natural Teak Polish']),
       weight: '110 kg',
-      warranty: '10 Years Structural',
+      warranty: 'Master Artisan Craftsmanship',
       shortDescription: 'Monumental architectural home temple featuring gold-leaf embellished spire, multi-level sanctum steps, and 8 musical temple bells.',
       fullDescription: 'The pinnacle of Akshar Mandir master-craftsmanship. Crafted from massive planks of aged timber, this mandir evokes the sanctified grandeur of ancient South Indian and Western temple shrines.',
       features: JSON.stringify([
@@ -428,7 +428,7 @@ async function main() {
       colorFinish: 'Natural Teak Polish',
       availableFinishes: JSON.stringify(['Natural Teak Polish', 'Dark Walnut', 'Antique Honey']),
       weight: '26 kg',
-      warranty: '5 Years Structural',
+      warranty: 'Handcrafted Quality Promise',
       shortDescription: 'Medium-sized versatile mandir with 12 brass bells suspended in carved archways and spacious pooja samagri drawer.',
       fullDescription: 'A customer-favorite mandir balancing rich detailing with versatile placement. Twelve resonant brass bells ring gently with natural room breezes, creating an aura of peace and divine presence.',
       features: JSON.stringify([
@@ -466,7 +466,7 @@ async function main() {
       colorFinish: 'Heritage Rosewood',
       availableFinishes: JSON.stringify(['Heritage Rosewood', 'Dark Walnut']),
       weight: '56 kg',
-      warranty: '10 Years Structural',
+      warranty: 'Master Artisan Craftsmanship',
       shortDescription: 'Hand-sculpted pure Indian Rosewood temple featuring traditional elephant base feet and deep peacock relief carvings.',
       fullDescription: 'Carved from dense, heavy Indian Rosewood with naturally dark variegated grain. Standing atop four sculpted elephant heads symbolizing strength, wisdom, and auspiciousness.',
       features: JSON.stringify([
@@ -579,7 +579,11 @@ async function main() {
       value: JSON.stringify({
         name: 'AKSHAR MANDIR',
         tagline: 'MFG Wooden Temple • Since 1996',
+        founder: 'Thakarshibhai D. Vadgama',
+        owner: 'Dipakbhai T. Vadgama',
+        coOwner: 'Chirag R. Vadgama',
         phone: '+91 9998954673',
+        secondaryPhone: '+91 9898214506',
         email: 'vadgamadipak9696@gmail.com',
         address: 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka',
         currencySymbol: '₹',

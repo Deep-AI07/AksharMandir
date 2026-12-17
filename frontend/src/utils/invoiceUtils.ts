@@ -24,6 +24,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
   const tagline = brandConfig?.tagline || 'MFG Wooden Temple • Since 1996';
   const supportEmail = brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com';
   const supportPhone = brandConfig?.supportPhone || '+91 9998954673';
+  const secondaryPhone = brandConfig?.secondaryPhone || '+91 9898214506';
   const primaryColor = brandConfig?.primaryColor || '#570000';
 
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString('en-IN', {
@@ -286,7 +287,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
                     </div>
                   ` : ''}
                   <div style="font-size: 9.5px; color: #78716c; margin-top: 4px;">
-                    Includes 5-Year Structural Integrity Warranty & Authenticity Certificate.
+                    Handcrafted Wooden Temple • Safe N.R.I. &amp; Pan-India Packing.
                   </div>
                 </td>
               </tr>
@@ -348,7 +349,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
           <!-- Footer -->
           <div class="footer-note">
             Thank you for choosing ${brandName}. May this mandir bring peace, prosperity, and Bhakti at Home to your family.<br/>
-            For care instructions, custom sizing, or assistance: ${supportEmail} • ${supportPhone}
+            For care instructions, custom sizing, or assistance: ${supportEmail} • ${supportPhone} / ${secondaryPhone}
           </div>
         </div>
       </body>

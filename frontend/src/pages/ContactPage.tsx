@@ -59,7 +59,8 @@ export const ContactPage: React.FC = () => {
                 <div>
                   <strong className="text-[#1f1c1b] block text-sm">Workshop &amp; Showroom Address (Since 1996)</strong>
                   <p className="text-gray-500">{brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}</p>
-                  <p className="text-[11px] text-[#570000] font-semibold mt-1">Owner: Dipakbhai Vadgama • Co-Owner: Chirag Vadgama</p>
+                  <p className="text-[11px] text-[#7b581e] font-semibold mt-1">Founder: Thakarshibhai D. Vadgama</p>
+                  <p className="text-[11px] text-[#570000] font-semibold">Owner: Dipakbhai T. Vadgama • Co-Owner: Chirag R. Vadgama</p>
                 </div>
               </div>
 
@@ -67,7 +68,8 @@ export const ContactPage: React.FC = () => {
                 <Phone className="w-5 h-5 text-[#570000] shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-[#1f1c1b] block text-sm">Concierge Helpline / WhatsApp</strong>
-                  <p className="text-gray-500">{brandConfig.supportPhone || '+91 9998954673'}</p>
+                  <p className="text-gray-500">Owner (Dipakbhai): {brandConfig.supportPhone || '+91 9998954673'}</p>
+                  <p className="text-gray-500">Co-Owner (Chirag): {brandConfig.secondaryPhone || '+91 9898214506'}</p>
                   <p className="text-[11px] text-gray-400">Available Mon-Sat: 9:00 AM - 8:00 PM IST</p>
                 </div>
               </div>

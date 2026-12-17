@@ -126,7 +126,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 </p>
                 <p className="text-[10px] text-stone-500 mt-1">
                   {brandConfig?.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}<br />
-                  {brandConfig?.supportPhone || '+91 9998954673'} • {brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com'}
+                  {brandConfig?.supportPhone || '+91 9998954673'} • {brandConfig?.secondaryPhone || '+91 9898214506'} • {brandConfig?.supportEmail || 'vadgamadipak9696@gmail.com'}
                 </p>
               </div>
 
@@ -171,7 +171,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 {order.trackingNumber && (
                   <p className="text-gray-700"><strong>Tracking AWB:</strong> <span className="font-mono">{order.trackingNumber}</span></p>
                 )}
-                <p className="text-[10px] text-gray-500 mt-1">Includes 5-Year Structural Integrity Warranty.</p>
+                <p className="text-[10px] text-gray-500 mt-1">Handcrafted Wooden Temple • Safe N.R.I. &amp; Pan-India Packing.</p>
               </div>
             </div>
 

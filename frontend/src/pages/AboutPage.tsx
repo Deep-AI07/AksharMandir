@@ -9,14 +9,39 @@ export const AboutPage: React.FC = () => {
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fdcc87]/20 text-[#570000] text-xs font-semibold uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
-          <span>MFG Wooden Temple • Since 1996</span>
+          <span>Founded by Thakarshibhai D. Vadgama • Since 1996</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#1f1c1b] leading-tight">
           Handcrafted Wooden Temples from Jam Khambhalia Since 1996
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          Led by <strong>Dipakbhai Vadgama</strong> (Owner) and <strong>Chirag Vadgama</strong> (Co-Owner), Akshar Mandir crafts Folding Mandirs, intricate Hand Carving shrines, N.R.I. Special Mandirs, and Customize Designs from Bethak Road, Jam Khambhalia (Dist. Devbhoomi Dwarka).
+          <strong>Akshar Mandir</strong> was founded in <strong>1996</strong> by <strong>Thakarshibhai D. Vadgama</strong> with a lifelong devotion to fine wooden temple craftsmanship. Carried forward today by <strong>Dipakbhai T. Vadgama</strong> (Owner) and <strong>Chirag R. Vadgama</strong> (Co-Owner), our Jam Khambhalia workshop crafts Folding Mandirs, Hand Carving shrines, N.R.I. Special Mandirs, and Customize Designs for homes across India and worldwide.
         </p>
+      </div>
+
+      {/* Founder Story Banner */}
+      <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#eae5e2] shadow-xs grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
+          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Founder (Since 1996)</span>
+          <h3 className="font-serif font-bold text-lg text-[#570000]">Thakarshibhai D. Vadgama</h3>
+          <p className="text-gray-600 leading-relaxed">
+            Founder of Akshar Mandir who established our Jam Khambhalia woodcraft atelier in 1996, passing down traditional hand-carving discipline and devotion.
+          </p>
+        </div>
+        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
+          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Owner</span>
+          <h3 className="font-serif font-bold text-lg text-[#570000]">Dipakbhai T. Vadgama</h3>
+          <p className="text-gray-600 leading-relaxed">
+            Leads temple manufacturing, seasoned timber selection, and precision Hand Carving craftsmanship. Direct: +91 9998954673.
+          </p>
+        </div>
+        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
+          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Co-Owner</span>
+          <h3 className="font-serif font-bold text-lg text-[#570000]">Chirag R. Vadgama</h3>
+          <p className="text-gray-600 leading-relaxed">
+            Specializes in Folding Mandirs, N.R.I. Special export temples, and bespoke Customize Designs. Direct: +91 9898214506.
+          </p>
+        </div>
       </div>
 
       {/* Pillars */}

@@ -232,6 +232,7 @@ export interface BrandConfig {
   tagline: string;
   subTagline?: string;
   supportPhone: string;
+  secondaryPhone?: string;
   contactPhone?: string;
   supportEmail: string;
   contactEmail?: string;

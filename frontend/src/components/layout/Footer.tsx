@@ -82,8 +82,8 @@ export const Footer: React.FC = () => {
                 <Award className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white">5-Year Warranty</h4>
-                <p className="text-xs text-gray-400 mt-0.5">Comprehensive structural & termite protection.</p>
+                <h4 className="text-sm font-bold text-white">N.R.I. Sp. &amp; Custom Mandirs</h4>
+                <p className="text-xs text-gray-400 mt-0.5">Export-ready Folding Mandirs &amp; Hand Carving since 1996.</p>
               </div>
             </div>
           </div>
@@ -112,9 +112,11 @@ export const Footer: React.FC = () => {
                 <MapPin className="w-4 h-4 text-[#fdcc87] shrink-0 mt-0.5" />
                 <span>{brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka'}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#fdcc87] shrink-0" />
-                <span>Customer Support: {brandConfig.supportPhone || '+91 9998954673'}</span>
+              <div className="flex items-start gap-2">
+                <Phone className="w-4 h-4 text-[#fdcc87] shrink-0 mt-0.5" />
+                <span>
+                  Owner: {brandConfig.supportPhone || '+91 9998954673'} • Co-Owner: {brandConfig.secondaryPhone || '+91 9898214506'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#fdcc87] shrink-0" />

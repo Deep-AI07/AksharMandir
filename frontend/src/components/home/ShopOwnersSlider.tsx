@@ -66,12 +66,12 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
     >
       <div className="relative rounded-3xl overflow-hidden border-2 border-[#fdcc87]/40 shadow-2xl shadow-black/60 bg-gradient-to-b from-[#2a0000] via-[#1f0505] to-[#120000] text-white flex flex-col">
         
-        {/* Top Header Bar - Shows ONLY FOUNDER OWNER & CO-OWNER (Admin Configurable) */}
+        {/* Top Header Bar - Shows FOUNDER, OWNER & CO-OWNER (Admin Configurable) */}
         <div className="px-5 py-3 border-b border-[#fdcc87]/25 flex items-center justify-center bg-gradient-to-r from-black/80 via-black/90 to-black/80 backdrop-blur-md z-10 text-center">
           <div className="flex items-center justify-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-[#fdcc87]" />
             <span className="text-xs sm:text-sm font-serif font-bold uppercase tracking-widest text-[#fdcc87]">
-              {brandConfig.ownersSectionTitle || 'OWNER & CO-OWNER'}
+              {brandConfig.ownersSectionTitle || 'FOUNDER, OWNER & CO-OWNER'}
             </span>
             <Sparkles className="w-3.5 h-3.5 text-[#fdcc87]" />
           </div>
@@ -87,10 +87,19 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
             {owners.map((owner, idx) => (
               <div key={owner.id || idx} className="w-full h-full shrink-0 relative">
                 <img
-                  src={owner.image || '/images/mandirs/mandir_royal_sheesham.jpg'}
+                  src={owner.image || '/images/default-avatar.svg'}
                   alt={owner.name}
-                  onError={handleImageError}
-                  className="w-full h-full object-cover object-top"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.src.endsWith('/images/default-avatar.svg')) {
+                      target.src = '/images/default-avatar.svg';
+                    }
+                  }}
+                  className={`w-full h-full ${
+                    !owner.image || owner.image.includes('default-avatar')
+                      ? 'object-contain p-8 bg-[#2a1615]'
+                      : 'object-cover object-top'
+                  }`}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1f0505] via-transparent to-transparent opacity-80" />
               </div>

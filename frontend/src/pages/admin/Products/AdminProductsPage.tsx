@@ -48,7 +48,7 @@ export const AdminProductsPage: React.FC = () => {
   const [mountingType, setMountingType] = useState('Floor Rested');
   const [colorFinish, setColorFinish] = useState('Natural Teak Polish');
   const [weight, setWeight] = useState('42 kg');
-  const [warranty, setWarranty] = useState('5 Years Structural');
+  const [warranty, setWarranty] = useState('Handcrafted Quality Promise');
   const [shortDescription, setShortDescription] = useState('');
   const [fullDescription, setFullDescription] = useState('');
   const [vastuNotes, setVastuNotes] = useState('Designed according to Vedic Shastra proportions. Best positioned in North-East corner.');
@@ -99,7 +99,7 @@ export const AdminProductsPage: React.FC = () => {
     setMountingType('Floor Rested');
     setColorFinish('Natural Teak Polish');
     setWeight('42 kg');
-    setWarranty('5 Years Structural');
+    setWarranty('Handcrafted Quality Promise');
     setShortDescription('Handcrafted seasoned timber home mandir with solid brass bells.');
     setFullDescription('The mandir is hand-chiseled by Saharanpur master woodcarvers featuring dual velvet-lined drawers and illuminated dome cavity.');
     setVastuNotes('Designed according to Vedic Shastra proportions. Best positioned in North-East (Ishanya) corner facing East.');
@@ -126,7 +126,7 @@ export const AdminProductsPage: React.FC = () => {
     setMountingType(p.mountingType);
     setColorFinish(p.colorFinish);
     setWeight(p.weight || '35 kg');
-    setWarranty(p.warranty || '5 Years Structural');
+    setWarranty(p.warranty && !/years?\s*structural/i.test(p.warranty) ? p.warranty : 'Handcrafted Quality Promise');
     setShortDescription(p.shortDescription || '');
     setFullDescription(p.fullDescription || '');
     setVastuNotes(p.vastuNotes || '');

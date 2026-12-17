@@ -8,12 +8,12 @@ export const AdminContentPage: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [heroBadge, setHeroBadge] = useState('Generational Vedic Craftsmanship');
+  const [heroBadge, setHeroBadge] = useState('MFG Wooden Temple • Since 1996');
   const [heroTitle, setHeroTitle] = useState('Your Pooja Ghar, Crafted Beautifully.');
-  const [heroSubtitle, setHeroSubtitle] = useState('Bring devotion, peace, and positive energy into your home. Hand-carved from seasoned solid Sheesham and Burma Teak, designed according to authentic Vastu Shastra principles.');
-  const [announcementText, setAnnouncementText] = useState('Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India White Glove Mandir Delivery');
-  const [artisanStoryTitle, setArtisanStoryTitle] = useState('Four Generations of Vedic Woodcarving');
-  const [artisanStoryText, setArtisanStoryText] = useState('Our master woodcarvers hail from the historic woodcraft corridor of Saharanpur. Every Gopuram kalash, acoustic bell niche, and floral jaali screen is sculpted by hand with spiritual devotion.');
+  const [heroSubtitle, setHeroSubtitle] = useState('Founded in 1996 by Thakarshibhai D. Vadgama — crafting Folding Mandirs, Hand Carving temples, N.R.I. Sp. Mandirs & Custom Designs in Jam Khambhalia.');
+  const [announcementText, setAnnouncementText] = useState('Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India & N.R.I. Mandir Delivery');
+  const [artisanStoryTitle, setArtisanStoryTitle] = useState('Founded in 1996 by Thakarshibhai Vadgama');
+  const [artisanStoryText, setArtisanStoryText] = useState('Akshar Mandir was founded in 1996 by Thakarshibhai D. Vadgama in Jam Khambhalia (Dist. Devbhoomi Dwarka). Carried forward by Owner Dipakbhai T. Vadgama and Co-Owner Chirag R. Vadgama, every Folding Mandir, hand-carved shrine, N.R.I. Special Mandir, and custom design is crafted with generational devotion.');
 
   useEffect(() => {
     setLoading(true);

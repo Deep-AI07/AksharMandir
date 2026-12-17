@@ -215,7 +215,7 @@ export const CartPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#570000]" />
-              <span>5-Year Structural Warranty</span>
+              <span>Safe N.R.I. &amp; Pan-India Packing</span>
             </div>
             <div className="flex items-center gap-2">
               <Lock className="w-4 h-4 text-[#570000]" />

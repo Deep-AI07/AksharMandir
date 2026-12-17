@@ -382,8 +382,10 @@ export const ProductDetailPage: React.FC = () => {
               <strong className="text-[#1f1c1b]">{product.mountingType}</strong>
             </div>
             <div>
-              <span className="text-gray-400 block text-[10px] uppercase font-bold">Weight & Warranty</span>
-              <strong className="text-[#1f1c1b]">{product.weight} • {product.warranty}</strong>
+              <span className="text-gray-400 block text-[10px] uppercase font-bold">Weight &amp; Craftsmanship</span>
+              <strong className="text-[#1f1c1b]">
+                {product.weight} • {product.warranty && !/years?\s*structural/i.test(product.warranty) ? product.warranty : 'Handcrafted Quality Promise'}
+              </strong>
             </div>
           </div>
 

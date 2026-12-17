@@ -182,7 +182,7 @@ export const CheckoutPage: React.FC = () => {
               Sign In to Complete Your Order
             </h2>
             <p className="text-xs text-gray-500 max-w-md mx-auto">
-              Please sign in or create an account to link your 5-year structural warranty certificate, official tax invoice, and live mandir delivery tracking.
+              Please sign in or create an account to link your custom mandir specifications, official tax invoice, and live mandir delivery tracking.
             </p>
           </div>
 
