@@ -292,6 +292,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setWebsiteContent(res.data.content);
         }
         const serverBrand = res.data.settings?.BRAND_CONFIG;
+        const storeInfo = res.data.settings?.STORE_INFO;
         if (serverBrand && typeof serverBrand === 'object') {
           const merged: BrandConfig = {
             ...DEFAULT_BRAND_CONFIG,
@@ -300,6 +301,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               serverBrand.logoUrl && String(serverBrand.logoUrl).trim() !== ''
                 ? serverBrand.logoUrl
                 : DEFAULT_BRAND_CONFIG.logoUrl,
+          };
+          setBrandConfig(merged);
+          localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
+        } else if (storeInfo && typeof storeInfo === 'object') {
+          const merged: BrandConfig = {
+            ...DEFAULT_BRAND_CONFIG,
+            ...(storeInfo.name ? { brandName: storeInfo.name } : {}),
+            ...(storeInfo.tagline ? { tagline: storeInfo.tagline } : {}),
+            ...(storeInfo.phone ? { phone: storeInfo.phone } : {}),
+            ...(storeInfo.secondaryPhone ? { secondaryPhone: storeInfo.secondaryPhone } : {}),
+            ...(storeInfo.email ? { email: storeInfo.email } : {}),
+            ...(storeInfo.address ? { address: storeInfo.address } : {}),
           };
           setBrandConfig(merged);
           localStorage.setItem('akshar_brand_config', JSON.stringify(merged));

@@ -62,8 +62,8 @@ export const Footer: React.FC = () => {
                 <Truck className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white">White-Glove Delivery</h4>
-                <p className="text-xs text-gray-400 mt-0.5">Complimentary pan-India setup by temple experts.</p>
+                <h4 className="text-sm font-bold text-white">Pan-India &amp; N.R.I. Delivery</h4>
+                <p className="text-xs text-gray-400 mt-0.5">Safe wooden-crate packing for India &amp; worldwide N.R.I. homes.</p>
               </div>
             </div>
 

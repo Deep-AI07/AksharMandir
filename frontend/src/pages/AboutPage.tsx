@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ShieldCheck, TreePine, Award, Hammer, Compass, Heart, ArrowRight } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { Sparkles, TreePine, Award, Compass } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
+  const { websiteContent } = useApp();
+
   return (
     <div id="about-page" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Hero */}
@@ -12,10 +15,14 @@ export const AboutPage: React.FC = () => {
           <span>Founded by Thakarshibhai D. Vadgama • Since 1996</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-serif font-bold text-[#1f1c1b] leading-tight">
-          Handcrafted Wooden Temples from Jam Khambhalia Since 1996
+          {websiteContent.artisan_story_title || 'Handcrafted Wooden Temples from Jam Khambhalia Since 1996'}
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          <strong>Akshar Mandir</strong> was founded in <strong>1996</strong> by <strong>Thakarshibhai D. Vadgama</strong> with a lifelong devotion to fine wooden temple craftsmanship. Carried forward today by <strong>Dipakbhai T. Vadgama</strong> (Owner) and <strong>Chirag R. Vadgama</strong> (Co-Owner), our Jam Khambhalia workshop crafts Folding Mandirs, Hand Carving shrines, N.R.I. Special Mandirs, and Customize Designs for homes across India and worldwide.
+          {websiteContent.artisan_story_text || (
+            <>
+              <strong>Akshar Mandir</strong> was founded in <strong>1996</strong> by <strong>Thakarshibhai D. Vadgama</strong> with a lifelong devotion to fine wooden temple craftsmanship. Carried forward today by <strong>Dipakbhai T. Vadgama</strong> (Owner) and <strong>Chirag R. Vadgama</strong> (Co-Owner), our Jam Khambhalia workshop crafts Folding Mandirs, Hand Carving shrines, N.R.I. Special Mandirs, and Customize Designs for homes across India and worldwide.
+            </>
+          )}
         </p>
       </div>
 

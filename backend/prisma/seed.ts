@@ -611,6 +611,59 @@ async function main() {
     }
   });
 
+  const defaultWebsiteContents = [
+    {
+      sectionKey: 'announcement_bar',
+      title: 'MFG Wooden Temple Since 1996 • Folding Mandir • Hand Carving • N.R.I. Sp. Mandir • Customize Design',
+      subtitle: 'Top Bar Notice',
+      displayOrder: 1,
+    },
+    {
+      sectionKey: 'hero_badge',
+      title: 'MFG Wooden Temple • Since 1996',
+      subtitle: 'Home Banner Badge',
+      displayOrder: 2,
+    },
+    {
+      sectionKey: 'hero_title',
+      title: 'Your Pooja Ghar, Crafted Beautifully.',
+      subtitle: 'Hero Headline',
+      displayOrder: 3,
+    },
+    {
+      sectionKey: 'hero_subtitle',
+      title: 'Founded in 1996 by Thakarshibhai D. Vadgama — crafting Folding Mandirs, Hand Carving temples, N.R.I. Sp. Mandirs & Custom Designs in Jam Khambhalia.',
+      subtitle: 'Hero Subtitle',
+      displayOrder: 4,
+    },
+    {
+      sectionKey: 'artisan_story_title',
+      title: 'Founded in 1996 by Thakarshibhai Vadgama',
+      subtitle: 'Story Title',
+      displayOrder: 5,
+    },
+    {
+      sectionKey: 'artisan_story_text',
+      title: 'Akshar Mandir was founded in 1996 by Thakarshibhai D. Vadgama in Jam Khambhalia (Dist. Devbhoomi Dwarka). Carried forward by Owner Dipakbhai T. Vadgama and Co-Owner Chirag R. Vadgama, every Folding Mandir, hand-carved shrine, N.R.I. Special Mandir, and custom design is crafted with generational devotion.',
+      subtitle: 'Story Paragraph',
+      displayOrder: 6,
+    },
+  ];
+
+  for (const item of defaultWebsiteContents) {
+    await prisma.websiteContent.upsert({
+      where: { sectionKey: item.sectionKey },
+      update: { title: item.title, subtitle: item.subtitle, isActive: true, displayOrder: item.displayOrder },
+      create: {
+        sectionKey: item.sectionKey,
+        title: item.title,
+        subtitle: item.subtitle,
+        isActive: true,
+        displayOrder: item.displayOrder,
+      },
+    });
+  }
+
   console.log('--- Database Seeding Completed Successfully! ---');
 }
 

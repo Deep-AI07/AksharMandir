@@ -11,7 +11,7 @@ export const AdminContentPage: React.FC = () => {
   const [heroBadge, setHeroBadge] = useState('MFG Wooden Temple • Since 1996');
   const [heroTitle, setHeroTitle] = useState('Your Pooja Ghar, Crafted Beautifully.');
   const [heroSubtitle, setHeroSubtitle] = useState('Founded in 1996 by Thakarshibhai D. Vadgama — crafting Folding Mandirs, Hand Carving temples, N.R.I. Sp. Mandirs & Custom Designs in Jam Khambhalia.');
-  const [announcementText, setAnnouncementText] = useState('Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India & N.R.I. Mandir Delivery');
+  const [announcementText, setAnnouncementText] = useState('MFG Wooden Temple Since 1996 • Folding Mandir • Hand Carving • N.R.I. Sp. Mandir • Customize Design');
   const [artisanStoryTitle, setArtisanStoryTitle] = useState('Founded in 1996 by Thakarshibhai Vadgama');
   const [artisanStoryText, setArtisanStoryText] = useState('Akshar Mandir was founded in 1996 by Thakarshibhai D. Vadgama in Jam Khambhalia (Dist. Devbhoomi Dwarka). Carried forward by Owner Dipakbhai T. Vadgama and Co-Owner Chirag R. Vadgama, every Folding Mandir, hand-carved shrine, N.R.I. Special Mandir, and custom design is crafted with generational devotion.');
 

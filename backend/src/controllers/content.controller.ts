@@ -57,6 +57,7 @@ export const getPublicContent = async (_req: Request, res: Response): Promise<vo
       return acc;
     }, {});
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {

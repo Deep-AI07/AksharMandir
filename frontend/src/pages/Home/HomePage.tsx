@@ -356,7 +356,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <p>1. Submit dimension & wood preferences</p>
                 <p>2. Master artisan reviews & provides CAD quote</p>
-                <p>3. Seasoned wood crafting & white-glove setup</p>
+                <p>3. Handcrafted wood carving &amp; safe India / N.R.I. delivery</p>
               </div>
             </div>
           </div>

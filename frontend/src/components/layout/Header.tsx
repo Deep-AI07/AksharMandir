@@ -99,7 +99,7 @@ export const Header: React.FC = () => {
         <Sparkles className="w-3.5 h-3.5 shrink-0" />
         <span>
           {websiteContent.announcement_bar ||
-            'Auspicious Vedic Dimensions & Pure Seasoned Timber • Pan-India White Glove Mandir Delivery'}
+            'MFG Wooden Temple Since 1996 • Folding Mandir • Hand Carving • N.R.I. Sp. Mandir • Customize Design'}
         </span>
       </div>
 

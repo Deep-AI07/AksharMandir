@@ -1021,7 +1021,7 @@ export const AccountPage: React.FC = () => {
               <div className="flex items-center gap-3">
                 <Clock className={`w-5 h-5 shrink-0 ${trackingOrder.deliveryStatus === 'DELIVERED' ? 'text-emerald-600' : 'text-amber-500'}`} />
                 <div>
-                  <strong className="text-gray-800">White-Glove Dispatch</strong>
+                  <strong className="text-gray-800">Safe Mandir Dispatch</strong>
                   <p className="text-gray-400">Delivery Status: {trackingOrder.deliveryStatus.replace('_', ' ')}</p>
                 </div>
               </div>

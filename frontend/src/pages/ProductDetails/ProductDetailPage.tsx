@@ -335,7 +335,7 @@ export const ProductDetailPage: React.FC = () => {
                 </>
               )}
             </div>
-            <p className="text-[11px] text-gray-500">Includes all taxes • Free pan-India white-glove setup</p>
+            <p className="text-[11px] text-gray-500">Includes all taxes • Safe Pan-India &amp; N.R.I. packing available</p>
           </div>
 
           {/* Short Description */}

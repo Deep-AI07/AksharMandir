@@ -128,7 +128,7 @@ export const CartPage: React.FC = () => {
           Review Your Mandir Order
         </h1>
         <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Review your handcrafted temple selections before secure white-glove dispatch.
+          Review your handcrafted temple selections before safe dispatch.
         </p>
       </div>
 
@@ -211,7 +211,7 @@ export const CartPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] text-xs text-stone-600">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#570000]" />
-              <span>Complimentary White-Glove Setup</span>
+              <span>Complimentary Safe Dispatch</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#570000]" />

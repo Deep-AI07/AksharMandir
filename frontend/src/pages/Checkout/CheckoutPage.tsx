@@ -220,7 +220,7 @@ export const CheckoutPage: React.FC = () => {
             <span>•</span>
             <div className="flex items-center gap-1">
               <Truck className="w-3.5 h-3.5 text-[#7b581e]" />
-              <span>White-Glove Delivery</span>
+              <span>Pan-India &amp; N.R.I. Delivery</span>
             </div>
           </div>
         </div>
@@ -882,7 +882,7 @@ export const CheckoutPage: React.FC = () => {
                     <span>Cash On Delivery Policy</span>
                   </div>
                   <p>• Your order will be created with status <strong>CONFIRMED</strong> and payment status <strong>PENDING</strong>.</p>
-                  <p>• Total amount of <strong>{formatPrice(cartTotal)}</strong> will be collected in cash/UPI upon white-glove mandir installation.</p>
+                  <p>• Total amount of <strong>{formatPrice(cartTotal)}</strong> will be collected in cash/UPI upon mandir delivery.</p>
                 </div>
               )}
             </div>

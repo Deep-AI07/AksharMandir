@@ -276,7 +276,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
                     Delivery & Dispatch Details:
                   </div>
                   <div style="font-size: 10px; color: #44403c;">
-                    <strong>Fulfillment:</strong> Pan-India White-Glove Mandir Delivery
+                    <strong>Fulfillment:</strong> Pan-India &amp; N.R.I. Mandir Delivery
                   </div>
                   <div style="font-size: 10px; color: #44403c; margin-top: 2px;">
                     <strong>Delivery Status:</strong> ${order.deliveryStatus || 'CONFIRMED'}
@@ -334,7 +334,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
                     </tr>
                   ` : ''}
                   <tr>
-                    <td style="padding: 4px 0; color: #57534e;">White-Glove Delivery:</td>
+                    <td style="padding: 4px 0; color: #57534e;">Shipping &amp; Packing:</td>
                     <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #16a34a;">FREE</td>
                   </tr>
                   <tr style="border-top: 2px solid ${primaryColor}; font-size: 13px;">

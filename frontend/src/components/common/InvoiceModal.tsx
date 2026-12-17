@@ -166,7 +166,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block mb-0.5">
                   Fulfillment & Delivery:
                 </span>
-                <p className="text-gray-700"><strong>Service:</strong> White-Glove Mandir Delivery</p>
+                <p className="text-gray-700"><strong>Service:</strong> Pan-India &amp; N.R.I. Mandir Delivery</p>
                 <p className="text-gray-700"><strong>Delivery Status:</strong> {order.deliveryStatus || 'CONFIRMED'}</p>
                 {order.trackingNumber && (
                   <p className="text-gray-700"><strong>Tracking AWB:</strong> <span className="font-mono">{order.trackingNumber}</span></p>
@@ -228,7 +228,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   </div>
                 )}
                 <div className="flex justify-between text-gray-600">
-                  <span>White-Glove Delivery:</span>
+                  <span>Shipping &amp; Packing:</span>
                   <span className="text-green-700 font-semibold">FREE</span>
                 </div>
                 <div className="flex justify-between items-baseline pt-2 border-t-2 border-[#570000] text-sm">

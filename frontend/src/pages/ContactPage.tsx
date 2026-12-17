@@ -43,7 +43,7 @@ export const ContactPage: React.FC = () => {
           Contact & Workshop Inquiries
         </h1>
         <p className="text-xs sm:text-sm text-gray-600">
-          Have questions regarding Vastu dimensions, timber selection, or white-glove mandir installation? Our master artisans are here to assist.
+          Have questions regarding custom mandir dimensions, Folding Mandirs, Hand Carving, or N.R.I. Sp. Mandir packing? Our workshop team is here to assist.
         </p>
       </div>
 
