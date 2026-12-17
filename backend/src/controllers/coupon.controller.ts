@@ -96,7 +96,20 @@ export const getCoupons = async (req: Request, res: Response): Promise<void> => 
 // POST /api/coupons - Admin: Create coupon
 export const createCoupon = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { code, discountType = 'PERCENTAGE', discountValue, minOrderAmount = 0, maxDiscountAmount, usageLimit, startDate, endDate, isActive = true } = req.body;
+    const {
+      code,
+      discountType = 'PERCENTAGE',
+      discountValue,
+      minOrderAmount,
+      minOrderValue,
+      maxDiscountAmount,
+      maxDiscount,
+      usageLimit,
+      startDate,
+      endDate,
+      expiresAt,
+      isActive = true,
+    } = req.body;
 
     if (!code || discountValue === undefined) {
       res.status(400).json({ success: false, message: 'Coupon code and discount value are required.' });
@@ -126,16 +139,20 @@ export const createCoupon = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
+    const resolvedMinOrder = minOrderAmount !== undefined ? minOrderAmount : (minOrderValue ?? 0);
+    const resolvedMaxDiscount = maxDiscountAmount !== undefined ? maxDiscountAmount : maxDiscount;
+    const resolvedEndDate = endDate !== undefined ? endDate : expiresAt;
+
     const coupon = await prisma.coupon.create({
       data: {
         code: cleanCode,
         discountType: discountType === 'FIXED' ? 'FIXED' : 'PERCENTAGE',
         discountValue: numDiscount,
-        minOrderAmount: parseFloat(minOrderAmount) || 0,
-        maxDiscountAmount: maxDiscountAmount ? parseFloat(maxDiscountAmount) : null,
+        minOrderAmount: parseFloat(resolvedMinOrder) || 0,
+        maxDiscountAmount: resolvedMaxDiscount ? parseFloat(resolvedMaxDiscount) : null,
         usageLimit: usageLimit ? parseInt(usageLimit, 10) : null,
         startDate: startDate ? new Date(startDate) : null,
-        endDate: endDate ? new Date(endDate) : null,
+        endDate: resolvedEndDate ? new Date(resolvedEndDate) : null,
         isActive: Boolean(isActive),
       }
     });
@@ -154,7 +171,20 @@ export const createCoupon = async (req: Request, res: Response): Promise<void> =
 export const updateCoupon = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { code, discountType, discountValue, minOrderAmount, maxDiscountAmount, usageLimit, startDate, endDate, isActive } = req.body;
+    const {
+      code,
+      discountType,
+      discountValue,
+      minOrderAmount,
+      minOrderValue,
+      maxDiscountAmount,
+      maxDiscount,
+      usageLimit,
+      startDate,
+      endDate,
+      expiresAt,
+      isActive,
+    } = req.body;
 
     const existing = await prisma.coupon.findUnique({ where: { id } });
     if (!existing) {
@@ -162,17 +192,21 @@ export const updateCoupon = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
+    const resolvedMinOrder = minOrderAmount !== undefined ? minOrderAmount : minOrderValue;
+    const resolvedMaxDiscount = maxDiscountAmount !== undefined ? maxDiscountAmount : maxDiscount;
+    const resolvedEndDate = endDate !== undefined ? endDate : expiresAt;
+
     const updated = await prisma.coupon.update({
       where: { id },
       data: {
         code: code ? code.toUpperCase().trim() : undefined,
         discountType: discountType || undefined,
         discountValue: discountValue !== undefined ? parseFloat(discountValue) : undefined,
-        minOrderAmount: minOrderAmount !== undefined ? parseFloat(minOrderAmount) : undefined,
-        maxDiscountAmount: maxDiscountAmount !== undefined ? (maxDiscountAmount ? parseFloat(maxDiscountAmount) : null) : undefined,
+        minOrderAmount: resolvedMinOrder !== undefined ? (parseFloat(resolvedMinOrder) || 0) : undefined,
+        maxDiscountAmount: resolvedMaxDiscount !== undefined ? (resolvedMaxDiscount ? parseFloat(resolvedMaxDiscount) : null) : undefined,
         usageLimit: usageLimit !== undefined ? (usageLimit ? parseInt(usageLimit, 10) : null) : undefined,
         startDate: startDate !== undefined ? (startDate ? new Date(startDate) : null) : undefined,
-        endDate: endDate !== undefined ? (endDate ? new Date(endDate) : null) : undefined,
+        endDate: resolvedEndDate !== undefined ? (resolvedEndDate ? new Date(resolvedEndDate) : null) : undefined,
         isActive: isActive !== undefined ? Boolean(isActive) : undefined,
       }
     });

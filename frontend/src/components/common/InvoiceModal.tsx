@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
-import { printInvoice, downloadInvoicePdf, formatCurrency } from '../../utils/invoiceUtils';
+import { printInvoice, downloadInvoicePdf, formatCurrency, parseOrderAddress } from '../../utils/invoiceUtils';
 import { 
   X, 
   Printer, 
@@ -30,9 +30,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   if (!isOpen || !order) return null;
 
-  const address =
-    order.addressSnapshot ||
-    (typeof order.addressSnapshot === 'string' ? JSON.parse(order.addressSnapshot) : order.shippingAddress);
+  const address = parseOrderAddress(order);
 
   const subtotal =
     order.subtotal ||

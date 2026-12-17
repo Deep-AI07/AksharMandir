@@ -10,6 +10,17 @@ const slugify = (text: string) => {
     .replace(/^-+|-+$/g, '');
 };
 
+const safeParseArray = (raw: string | null | undefined, fallback: string[] = []): string[] => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    const split = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return split.length > 0 ? split : fallback;
+  }
+};
+
 // GET /api/products - Public listing with rich search & multi-faceted filtering
 export const getProducts = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -135,9 +146,9 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
     // Format products with parsed JSON arrays for client ease
     const formattedProducts = products.map(p => ({
       ...p,
-      features: p.features ? JSON.parse(p.features) : [],
-      tags: p.tags ? JSON.parse(p.tags) : [],
-      availableFinishes: p.availableFinishes ? JSON.parse(p.availableFinishes) : [p.colorFinish],
+      features: safeParseArray(p.features),
+      tags: safeParseArray(p.tags),
+      availableFinishes: safeParseArray(p.availableFinishes, [p.colorFinish]),
       inStock: p.stockQuantity > 0,
       images: Array.isArray(p.images) ? p.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     }));
@@ -213,16 +224,16 @@ export const getProductBySlug = async (req: Request, res: Response): Promise<voi
 
     const formattedProduct = {
       ...product,
-      features: product.features ? JSON.parse(product.features) : [],
-      tags: product.tags ? JSON.parse(product.tags) : [],
-      availableFinishes: product.availableFinishes ? JSON.parse(product.availableFinishes) : [product.colorFinish],
+      features: safeParseArray(product.features),
+      tags: safeParseArray(product.tags),
+      availableFinishes: safeParseArray(product.availableFinishes, [product.colorFinish]),
       inStock: product.stockQuantity > 0,
       images: Array.isArray(product.images) ? product.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
       relatedProducts: relatedProducts.map(rp => ({
         ...rp,
-        features: rp.features ? JSON.parse(rp.features) : [],
-        tags: rp.tags ? JSON.parse(rp.tags) : [],
-        availableFinishes: rp.availableFinishes ? JSON.parse(rp.availableFinishes) : [rp.colorFinish],
+        features: safeParseArray(rp.features),
+        tags: safeParseArray(rp.tags),
+        availableFinishes: safeParseArray(rp.availableFinishes, [rp.colorFinish]),
         inStock: rp.stockQuantity > 0,
         images: Array.isArray(rp.images) ? rp.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
       }))
@@ -363,9 +374,9 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
 
     const formattedCreated = {
       ...product,
-      features: product.features ? JSON.parse(product.features) : [],
-      tags: product.tags ? JSON.parse(product.tags) : [],
-      availableFinishes: product.availableFinishes ? JSON.parse(product.availableFinishes) : [product.colorFinish],
+      features: safeParseArray(product.features),
+      tags: safeParseArray(product.tags),
+      availableFinishes: safeParseArray(product.availableFinishes, [product.colorFinish]),
       inStock: product.stockQuantity > 0,
       images: Array.isArray(product.images) ? product.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     };
@@ -519,9 +530,9 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
 
     const formattedUpdated = {
       ...updated,
-      features: updated.features ? JSON.parse(updated.features) : [],
-      tags: updated.tags ? JSON.parse(updated.tags) : [],
-      availableFinishes: updated.availableFinishes ? JSON.parse(updated.availableFinishes) : [updated.colorFinish],
+      features: safeParseArray(updated.features),
+      tags: safeParseArray(updated.tags),
+      availableFinishes: safeParseArray(updated.availableFinishes, [updated.colorFinish]),
       inStock: updated.stockQuantity > 0,
       images: Array.isArray(updated.images) ? updated.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     };

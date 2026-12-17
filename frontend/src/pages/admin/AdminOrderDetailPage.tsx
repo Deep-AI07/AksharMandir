@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { getProductImageUrl, handleImageError } from '../../utils/imageUtils';
 import { InvoiceModal } from '../../components/common/InvoiceModal';
 import { printInvoice, downloadInvoicePdf } from '../../utils/invoiceUtils';
+import { parseOrderAddress } from '../../utils/invoiceUtils';
 import { Order } from '../../types';
 import { 
   ArrowLeft, 
@@ -89,7 +90,7 @@ export const AdminOrderDetailPage: React.FC = () => {
     );
   }
 
-  const address = order.addressSnapshot || (typeof order.addressSnapshot === 'string' ? JSON.parse(order.addressSnapshot) : order.shippingAddress);
+  const address = parseOrderAddress(order);
 
   return (
     <div id="admin-order-detail-page" className="space-y-6 max-w-6xl mx-auto">

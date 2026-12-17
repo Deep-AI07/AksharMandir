@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { getProductImageUrl, handleImageError } from '../../utils/imageUtils';
 import { Address, Order } from '../../types';
@@ -39,6 +39,7 @@ import { downloadInvoicePdf, printInvoice } from '../../utils/invoiceUtils';
 
 export const AccountPage: React.FC = () => {
   const { id: orderIdParam } = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const { 
@@ -65,7 +66,10 @@ export const AccountPage: React.FC = () => {
     refreshCustomRequests
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'profile' | 'wishlist' | 'addresses' | 'custom'>('orders');
+  const initialTabParam = searchParams.get('tab');
+  const validTabs = ['orders', 'profile', 'wishlist', 'addresses', 'custom'] as const;
+  const resolvedInitialTab = validTabs.includes(initialTabParam as any) ? (initialTabParam as typeof validTabs[number]) : 'orders';
+  const [activeTab, setActiveTab] = useState<'orders' | 'profile' | 'wishlist' | 'addresses' | 'custom'>(resolvedInitialTab);
 
   // Edit profile state
   const [profileName, setProfileName] = useState(user?.name || '');
@@ -311,7 +315,7 @@ export const AccountPage: React.FC = () => {
               <Camera className="w-5 h-5" />
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleAvatarUpload}
                 className="hidden"
                 disabled={uploadingAvatar}

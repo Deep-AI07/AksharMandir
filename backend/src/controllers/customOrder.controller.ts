@@ -3,6 +3,16 @@ import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isValidPhone, isValidPincode, isPositiveNumber, isNonEmptyString, isNonNegativeNumber } from '../validators/index.js';
 
+const safeParseArray = (raw: string | null | undefined): string[] => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return raw.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+};
+
 // POST /api/custom-orders - Customer: Submit custom mandir request
 export const submitCustomOrder = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -101,7 +111,7 @@ export const submitCustomOrder = async (req: AuthRequest, res: Response): Promis
       data: {
         customOrder: {
           ...customOrder,
-          features: JSON.parse(customOrder.featuresJson),
+          features: safeParseArray(customOrder.featuresJson),
         }
       }
     });
@@ -131,7 +141,7 @@ export const getMyCustomOrders = async (req: AuthRequest, res: Response): Promis
 
     const formatted = requests.map(r => ({
       ...r,
-      features: JSON.parse(r.featuresJson),
+      features: safeParseArray(r.featuresJson),
     }));
 
     res.json({
@@ -178,7 +188,7 @@ export const getAdminCustomOrders = async (req: AuthRequest, res: Response): Pro
 
     const formatted = requests.map(r => ({
       ...r,
-      features: JSON.parse(r.featuresJson),
+      features: safeParseArray(r.featuresJson),
     }));
 
     res.json({
@@ -244,7 +254,7 @@ export const updateCustomOrderQuote = async (req: AuthRequest, res: Response): P
       data: {
         customOrder: {
           ...updated,
-          features: JSON.parse(updated.featuresJson),
+          features: safeParseArray(updated.featuresJson),
         }
       }
     });

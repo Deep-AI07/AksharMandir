@@ -72,11 +72,12 @@ export const AdminCouponsPage: React.FC = () => {
     setCode(c.code);
     setDiscountType(c.discountType);
     setDiscountValue(String(c.discountValue));
-    setMinOrderValue(String(c.minOrderValue || 0));
-    setMaxDiscount(String(c.maxDiscount || 0));
+    setMinOrderValue(String(c.minOrderAmount ?? c.minOrderValue ?? 0));
+    setMaxDiscount(String(c.maxDiscountAmount ?? c.maxDiscount ?? 0));
     setUsageLimit(String(c.usageLimit || 100));
     setIsActive(c.isActive);
-    setExpiresAt(c.expiresAt ? c.expiresAt.substring(0, 10) : '2027-12-31');
+    const rawExpiry = c.endDate || c.expiresAt;
+    setExpiresAt(rawExpiry ? rawExpiry.substring(0, 10) : '2027-12-31');
     setIsModalOpen(true);
   };
 
@@ -92,11 +93,11 @@ export const AdminCouponsPage: React.FC = () => {
         code: code.toUpperCase().trim(),
         discountType,
         discountValue: parseFloat(discountValue),
-        minOrderValue: parseFloat(minOrderValue) || 0,
-        maxDiscount: parseFloat(maxDiscount) || null,
+        minOrderAmount: parseFloat(minOrderValue) || 0,
+        maxDiscountAmount: parseFloat(maxDiscount) || null,
         usageLimit: parseInt(usageLimit, 10) || null,
         isActive,
-        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+        endDate: expiresAt ? new Date(expiresAt).toISOString() : null,
       };
 
       if (editingCoupon) {
@@ -187,9 +188,9 @@ export const AdminCouponsPage: React.FC = () => {
                   </td>
 
                   <td className="p-4">
-                    <span className="block text-gray-700">Min: {formatPrice(c.minOrderValue || 0)}</span>
-                    {c.maxDiscount && (
-                      <span className="text-[10px] text-gray-400">Max Cap: {formatPrice(c.maxDiscount)}</span>
+                    <span className="block text-gray-700">Min: {formatPrice(c.minOrderAmount ?? c.minOrderValue ?? 0)}</span>
+                    {(c.maxDiscountAmount || c.maxDiscount) && (
+                      <span className="text-[10px] text-gray-400">Max Cap: {formatPrice((c.maxDiscountAmount || c.maxDiscount) as number)}</span>
                     )}
                   </td>
 
@@ -199,7 +200,7 @@ export const AdminCouponsPage: React.FC = () => {
                   </td>
 
                   <td className="p-4 font-mono text-gray-600">
-                    {c.expiresAt ? new Date(c.expiresAt).toLocaleDateString('en-IN') : 'Never'}
+                    {(c.endDate || c.expiresAt) ? new Date((c.endDate || c.expiresAt) as string).toLocaleDateString('en-IN') : 'Never'}
                   </td>
 
                   <td className="p-4">

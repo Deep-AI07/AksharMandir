@@ -61,16 +61,9 @@ export const AdminSettingsPage: React.FC = () => {
       setUploadingLogo(true);
       const uploadedUrl = await api.upload.uploadImage(file);
       setLogoUrl(uploadedUrl);
-      showToast('Logo image uploaded successfully.', 'success');
+      showToast('Logo image uploaded successfully. Click Save to apply.', 'success');
     } catch (err: any) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setLogoUrl(reader.result);
-          showToast('Logo updated locally.', 'success');
-        }
-      };
-      reader.readAsDataURL(file);
+      showToast(err.message || 'Logo upload failed. Please use a valid JPG, PNG, or WEBP image.', 'error');
     } finally {
       setUploadingLogo(false);
     }
@@ -118,16 +111,9 @@ export const AdminSettingsPage: React.FC = () => {
       setUploadingOwnerIndex(index);
       const uploadedUrl = await api.upload.uploadImage(file);
       updateOwnerField(index, 'image', uploadedUrl);
-      showToast(`Photo for Owner ${index + 1} uploaded successfully.`, 'success');
+      showToast(`Photo for Owner ${index + 1} uploaded successfully. Click Save to apply.`, 'success');
     } catch (err: any) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          updateOwnerField(index, 'image', reader.result);
-          showToast(`Photo for Owner ${index + 1} updated.`, 'success');
-        }
-      };
-      reader.readAsDataURL(file);
+      showToast(err.message || 'Owner photo upload failed. Please use a valid JPG, PNG, or WEBP image.', 'error');
     } finally {
       setUploadingOwnerIndex(null);
     }

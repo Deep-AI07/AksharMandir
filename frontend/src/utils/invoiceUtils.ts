@@ -6,6 +6,19 @@ export const formatCurrency = (amount: number): string => {
   return `₹${Math.round(amount || 0).toLocaleString('en-IN')}`;
 };
 
+export const parseOrderAddress = (order: any): any => {
+  const raw = order?.addressSnapshot ?? order?.shippingAddress;
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  return raw;
+};
+
 export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => {
   const brandName = brandConfig?.brandName || 'AKSHAR MANDIR';
   const tagline = brandConfig?.tagline || 'MFG Wooden Temple • Since 1996';
@@ -19,9 +32,7 @@ export const generateInvoiceHtml = (order: Order, brandConfig?: any): string => 
     year: 'numeric',
   });
 
-  const address =
-    order.addressSnapshot ||
-    (typeof order.addressSnapshot === 'string' ? JSON.parse(order.addressSnapshot) : order.shippingAddress);
+  const address = parseOrderAddress(order);
 
   const subtotal = order.subtotal || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || order.total;
   const discount = order.discount || 0;

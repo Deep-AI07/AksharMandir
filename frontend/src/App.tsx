@@ -37,6 +37,7 @@ const AdminPaymentsPage = lazy(() => import('./pages/admin/Payments/AdminPayment
 const AdminReportsPage = lazy(() => import('./pages/admin/Reports/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage })));
 const AdminCouponsPage = lazy(() => import('./pages/admin/Coupons/AdminCouponsPage').then((m) => ({ default: m.AdminCouponsPage })));
 const AdminReviewsPage = lazy(() => import('./pages/admin/Reviews/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage })));
+const AdminInquiriesPage = lazy(() => import('./pages/admin/Inquiries/AdminInquiriesPage').then((m) => ({ default: m.AdminInquiriesPage })));
 const AdminContentPage = lazy(() => import('./pages/admin/Content/AdminContentPage').then((m) => ({ default: m.AdminContentPage })));
 const AdminSettingsPage = lazy(() => import('./pages/admin/Settings/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
 
@@ -122,6 +123,7 @@ export const AppContent: React.FC = () => {
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />
+            <Route path="inquiries" element={<AdminInquiriesPage />} />
             <Route path="content" element={<AdminContentPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>

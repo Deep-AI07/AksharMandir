@@ -32,7 +32,10 @@ export const getDashboardStats = async (req: Request, res: Response): Promise<vo
       prisma.product.count(),
       prisma.product.count({ where: { stockQuantity: 0 } }),
       prisma.order.findMany({
-        where: { paymentStatus: { in: ['SUCCESS', 'PENDING'] } },
+        where: {
+          orderStatus: { not: 'CANCELLED' },
+          paymentStatus: { in: ['SUCCESS', 'PENDING'] }
+        },
         select: { total: true, createdAt: true, paymentMethod: true, orderStatus: true }
       }),
       prisma.order.findMany({
@@ -56,29 +59,29 @@ export const getDashboardStats = async (req: Request, res: Response): Promise<vo
     const todayOrders = allOrders.filter(o => new Date(o.createdAt) >= startOfToday);
     const todaySales = todayOrders.reduce((sum, o) => sum + o.total, 0);
 
-    // Monthly Sales Breakdown (Last 6 months)
+    // Monthly Sales Breakdown (Last 6 months, keyed by YYYY-MM)
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthlyMap: { [key: string]: { sales: number; orders: number } } = {};
+    const monthlyMap: { [key: string]: { label: string; sales: number; orders: number } } = {};
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${monthNames[d.getMonth()]}`;
-      monthlyMap[key] = { sales: 0, orders: 0 };
+      const ymKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      monthlyMap[ymKey] = { label: monthNames[d.getMonth()], sales: 0, orders: 0 };
     }
 
     allOrders.forEach(o => {
       const orderDate = new Date(o.createdAt);
-      const key = monthNames[orderDate.getMonth()];
-      if (monthlyMap[key]) {
-        monthlyMap[key].sales += o.total;
-        monthlyMap[key].orders += 1;
+      const ymKey = `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyMap[ymKey]) {
+        monthlyMap[ymKey].sales += o.total;
+        monthlyMap[ymKey].orders += 1;
       }
     });
 
-    const salesOverview = Object.keys(monthlyMap).map(month => ({
-      month,
-      sales: monthlyMap[month].sales,
-      orders: monthlyMap[month].orders,
+    const salesOverview = Object.keys(monthlyMap).map(key => ({
+      month: monthlyMap[key].label,
+      sales: monthlyMap[key].sales,
+      orders: monthlyMap[key].orders,
     }));
 
     // Payment Method Breakdown
@@ -144,20 +147,11 @@ export const getDashboardStats = async (req: Request, res: Response): Promise<vo
   }
 };
 
-// GET /api/admin/reports - Detailed sales reports (daily, weekly, monthly, yearly)
+// GET /api/admin/reports - Detailed sales reports (today, weekly, monthly, yearly)
 export const getSalesReports = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { period = 'monthly' } = req.query;
+    const period = String(req.query.period || 'monthly').toLowerCase();
 
-    const orders = await prisma.order.findMany({
-      orderBy: { createdAt: 'asc' },
-      include: { items: { include: { product: { include: { category: true } } } } }
-    });
-
-    const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
-    const totalOrders = orders.length;
-
-    // Time-based aggregation
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfWeek = new Date(now);
@@ -165,29 +159,77 @@ export const getSalesReports = async (req: Request, res: Response): Promise<void
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfYear = new Date(now.getFullYear(), 0, 1);
 
-    const todaySales = orders.filter(o => new Date(o.createdAt) >= startOfToday).reduce((s, o) => s + o.total, 0);
-    const weeklySales = orders.filter(o => new Date(o.createdAt) >= startOfWeek).reduce((s, o) => s + o.total, 0);
-    const monthlySales = orders.filter(o => new Date(o.createdAt) >= startOfMonth).reduce((s, o) => s + o.total, 0);
-    const yearlySales = orders.filter(o => new Date(o.createdAt) >= startOfYear).reduce((s, o) => s + o.total, 0);
+    let periodStart = startOfMonth;
+    if (period === 'today') periodStart = startOfToday;
+    else if (period === 'weekly') periodStart = startOfWeek;
+    else if (period === 'yearly') periodStart = startOfYear;
 
-    // Best selling categories
-    const categorySalesMap: { [key: string]: { name: string; amount: number; count: number } } = {};
-    orders.forEach(o => {
+    const allOrders = await prisma.order.findMany({
+      where: { orderStatus: { not: 'CANCELLED' } },
+      orderBy: { createdAt: 'asc' },
+      include: { items: { include: { product: { include: { category: true } } } } }
+    });
+
+    const periodOrders = allOrders.filter(o => new Date(o.createdAt) >= periodStart);
+
+    const totalSales = periodOrders.reduce((sum, o) => sum + o.total, 0);
+    const totalOrders = periodOrders.length;
+    const averageOrderValue = totalOrders > 0 ? Math.round(totalSales / totalOrders) : 0;
+
+    const todaySales = allOrders.filter(o => new Date(o.createdAt) >= startOfToday).reduce((s, o) => s + o.total, 0);
+    const weeklySales = allOrders.filter(o => new Date(o.createdAt) >= startOfWeek).reduce((s, o) => s + o.total, 0);
+    const monthlySales = allOrders.filter(o => new Date(o.createdAt) >= startOfMonth).reduce((s, o) => s + o.total, 0);
+    const yearlySales = allOrders.filter(o => new Date(o.createdAt) >= startOfYear).reduce((s, o) => s + o.total, 0);
+
+    // Best selling categories for selected period
+    const categorySalesMap: { [key: string]: { categoryName: string; name: string; totalSales: number; amount: number; unitsSold: number; count: number } } = {};
+    periodOrders.forEach(o => {
       o.items.forEach(item => {
-        const catName = item.product?.category?.name || 'Traditional Mandirs';
+        const catName = item.product?.category?.name || 'Handcrafted Mandirs';
         if (!categorySalesMap[catName]) {
-          categorySalesMap[catName] = { name: catName, amount: 0, count: 0 };
+          categorySalesMap[catName] = {
+            categoryName: catName,
+            name: catName,
+            totalSales: 0,
+            amount: 0,
+            unitsSold: 0,
+            count: 0,
+          };
         }
-        categorySalesMap[catName].amount += item.price * item.quantity;
+        const lineTotal = item.price * item.quantity;
+        categorySalesMap[catName].totalSales += lineTotal;
+        categorySalesMap[catName].amount += lineTotal;
+        categorySalesMap[catName].unitsSold += item.quantity;
         categorySalesMap[catName].count += item.quantity;
       });
     });
 
-    const categoryBreakdown = Object.values(categorySalesMap).sort((a, b) => b.amount - a.amount);
+    const categories = Object.values(categorySalesMap).sort((a, b) => b.totalSales - a.totalSales);
+
+    // Payment Method Distribution for selected period
+    const paymentMap: Record<string, { method: string; amount: number; count: number }> = {
+      UPI: { method: 'UPI', amount: 0, count: 0 },
+      QR: { method: 'QR', amount: 0, count: 0 },
+      CARD: { method: 'CARD', amount: 0, count: 0 },
+      COD: { method: 'COD', amount: 0, count: 0 },
+    };
+
+    periodOrders.forEach(o => {
+      let m = (o.paymentMethod || 'UPI').toUpperCase();
+      if (m.includes('QR')) m = 'QR';
+      else if (m.includes('CARD')) m = 'CARD';
+      else if (m.includes('CASH') || m.includes('COD')) m = 'COD';
+      else m = 'UPI';
+      paymentMap[m].amount += o.total;
+      paymentMap[m].count += 1;
+    });
+
+    const paymentBreakdown = Object.values(paymentMap);
 
     res.json({
       success: true,
       data: {
+        period,
         summary: {
           todaySales,
           weeklySales,
@@ -195,8 +237,11 @@ export const getSalesReports = async (req: Request, res: Response): Promise<void
           yearlySales,
           totalSales,
           totalOrders,
+          averageOrderValue,
         },
-        categoryBreakdown,
+        categories,
+        categoryBreakdown: categories,
+        paymentBreakdown,
       }
     });
   } catch (error: any) {

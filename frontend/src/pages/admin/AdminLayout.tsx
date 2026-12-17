@@ -15,6 +15,7 @@ import {
   Star, 
   Globe, 
   Settings, 
+  MessageSquare,
   LogOut, 
   Menu, 
   X, 
@@ -41,6 +42,7 @@ export const AdminLayout: React.FC = () => {
     { label: 'Sales & Reports', path: '/admin/reports', icon: BarChart3 },
     { label: 'Coupons & Offers', path: '/admin/coupons', icon: Tag },
     { label: 'Reviews', path: '/admin/reviews', icon: Star },
+    { label: 'Inquiries', path: '/admin/inquiries', icon: MessageSquare },
     { label: 'Website Content', path: '/admin/content', icon: Globe },
     { label: 'Settings', path: '/admin/settings', icon: Settings },
   ];
