@@ -146,6 +146,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return DEFAULT_BRAND_CONFIG;
     }
   });
+  const brandConfigRef = React.useRef<BrandConfig>(brandConfig);
+  useEffect(() => {
+    brandConfigRef.current = brandConfig;
+  }, [brandConfig]);
 
   const showToast = useCallback((message: string, type: 'success' | 'info' | 'warning' | 'error' = 'info') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
@@ -737,7 +741,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Brand config (persisted to backend when logged in as admin + cached locally)
   const updateBrandConfig = async (updates: Partial<BrandConfig>) => {
-    const updated = { ...brandConfig, ...updates };
+    const updated = { ...brandConfigRef.current, ...updates };
+    brandConfigRef.current = updated;
     setBrandConfig(updated);
     localStorage.setItem('akshar_brand_config', JSON.stringify(updated));
     if (user?.role === 'ADMIN') {

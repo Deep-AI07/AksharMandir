@@ -1,10 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { DEFAULT_SHOP_OWNERS } from '../config/branding';
 import { Sparkles, TreePine, Award, Compass } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
-  const { websiteContent } = useApp();
+  const { websiteContent, brandConfig } = useApp();
+  const owners = (brandConfig.owners && brandConfig.owners.length > 0)
+    ? brandConfig.owners
+    : DEFAULT_SHOP_OWNERS;
 
   return (
     <div id="about-page" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
@@ -28,27 +32,32 @@ export const AboutPage: React.FC = () => {
 
       {/* Founder Story Banner */}
       <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#eae5e2] shadow-xs grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Founder (Since 1996)</span>
-          <h3 className="font-serif font-bold text-lg text-[#570000]">Thakarshibhai D. Vadgama</h3>
-          <p className="text-gray-600 leading-relaxed">
-            Founder of Akshar Mandir who established our Jam Khambhalia woodcraft atelier in 1996, passing down traditional hand-carving discipline and devotion.
-          </p>
-        </div>
-        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Owner</span>
-          <h3 className="font-serif font-bold text-lg text-[#570000]">Dipakbhai T. Vadgama</h3>
-          <p className="text-gray-600 leading-relaxed">
-            Leads temple manufacturing, seasoned timber selection, and precision Hand Carving craftsmanship. Direct: +91 9998954673.
-          </p>
-        </div>
-        <div className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-1.5">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e]">Co-Owner</span>
-          <h3 className="font-serif font-bold text-lg text-[#570000]">Chirag R. Vadgama</h3>
-          <p className="text-gray-600 leading-relaxed">
-            Specializes in Folding Mandirs, N.R.I. Special export temples, and bespoke Customize Designs. Direct: +91 9898214506.
-          </p>
-        </div>
+        {owners.map((owner, idx) => (
+          <div key={owner.id || idx} className="p-5 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] space-y-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={owner.image || '/images/default-avatar.svg'}
+                alt={owner.name}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.endsWith('/images/default-avatar.svg')) {
+                    target.src = '/images/default-avatar.svg';
+                  }
+                }}
+                className="w-12 h-12 rounded-full object-cover object-top border border-[#fdcc87] bg-[#2a1615] shrink-0"
+              />
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#7b581e] block">
+                  {owner.badge || owner.role}
+                </span>
+                <h3 className="font-serif font-bold text-lg text-[#570000] leading-snug">{owner.name}</h3>
+              </div>
+            </div>
+            <p className="text-gray-600 leading-relaxed">
+              {owner.bio || owner.experience}
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Pillars */}

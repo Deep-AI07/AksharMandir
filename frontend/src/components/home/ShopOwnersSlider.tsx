@@ -29,6 +29,7 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Safely constrain index if owners array changes
@@ -84,26 +85,29 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
             className="flex h-full transition-transform duration-700 ease-out"
             style={{ transform: `translateX(-${activeIndex * 100}%)` }}
           >
-            {owners.map((owner, idx) => (
-              <div key={owner.id || idx} className="w-full h-full shrink-0 relative">
-                <img
-                  src={owner.image || '/images/default-avatar.svg'}
-                  alt={owner.name}
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.src.endsWith('/images/default-avatar.svg')) {
-                      target.src = '/images/default-avatar.svg';
-                    }
-                  }}
-                  className={`w-full h-full ${
-                    !owner.image || owner.image.includes('default-avatar')
-                      ? 'object-contain p-8 bg-[#2a1615]'
-                      : 'object-cover object-top'
-                  }`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1f0505] via-transparent to-transparent opacity-80" />
-              </div>
-            ))}
+            {owners.map((owner, idx) => {
+              const rawImage = owner.image || '/images/default-avatar.svg';
+              const isFallback = !owner.image || owner.image.includes('default-avatar') || failedImages[rawImage];
+              return (
+                <div key={owner.id || idx} className="w-full h-full shrink-0 relative">
+                  <img
+                    src={isFallback ? '/images/default-avatar.svg' : rawImage}
+                    alt={owner.name}
+                    onError={() => {
+                      if (!isFallback) {
+                        setFailedImages(prev => ({ ...prev, [rawImage]: true }));
+                      }
+                    }}
+                    className={`w-full h-full ${
+                      isFallback
+                        ? 'object-contain p-8 bg-[#2a1615]'
+                        : 'object-cover object-top'
+                    }`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1f0505] via-transparent to-transparent opacity-80" />
+                </div>
+              );
+            })}
           </div>
 
           {/* Navigation Arrow Buttons */}

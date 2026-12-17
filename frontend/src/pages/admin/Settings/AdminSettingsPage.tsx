@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { api } from '../../../services/api';
 import { BrandLogo } from '../../../components/common/BrandLogo';
 import { DEFAULT_SHOP_OWNERS } from '../../../config/branding';
 import { ShopOwner } from '../../../types';
-import { handleImageError } from '../../../utils/imageUtils';
 import { 
   Settings, 
   Save, 
@@ -52,26 +51,59 @@ export const AdminSettingsPage: React.FC = () => {
   );
   const [activeOwnerTab, setActiveOwnerTab] = useState(0);
   const [uploadingOwnerIndex, setUploadingOwnerIndex] = useState<number | null>(null);
+  const hasLocalEditsRef = useRef(false);
+
+  // Sync local form state when server brandConfig loads (unless user has unsaved edits)
+  useEffect(() => {
+    if (hasLocalEditsRef.current) return;
+    setStoreName(brandConfig.name || brandConfig.brandName || 'AKSHAR MANDIR');
+    setTagline(brandConfig.tagline || 'MFG Wooden Temple • Since 1996');
+    setSupportPhone(brandConfig.supportPhone || '+91 9998954673');
+    setSecondaryPhone(brandConfig.secondaryPhone || '+91 9898214506');
+    setSupportEmail(brandConfig.supportEmail || 'vadgamadipak9696@gmail.com');
+    setWorkshopLocations(brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
+    setPrimaryColor(brandConfig.primaryColor || '#570000');
+    setAccentColor(brandConfig.accentColor || '#fdcc87');
+    setLogoIcon(brandConfig.logoIcon || 'temple');
+    setLogoUrl(brandConfig.logoUrl || '');
+    setOwners(
+      brandConfig.owners && brandConfig.owners.length > 0
+        ? brandConfig.owners
+        : DEFAULT_SHOP_OWNERS
+    );
+    setOwnersSectionTitle(brandConfig.ownersSectionTitle || 'FOUNDER, OWNER & CO-OWNER');
+  }, [brandConfig]);
+
+  const handleAvatarError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    const target = e.currentTarget;
+    if (!target.src.endsWith('/images/default-avatar.svg')) {
+      target.src = '/images/default-avatar.svg';
+    }
+  };
 
   // Handle Logo File Upload
   const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     try {
       setUploadingLogo(true);
       const uploadedUrl = await api.upload.uploadImage(file);
       setLogoUrl(uploadedUrl);
-      showToast('Logo image uploaded successfully. Click Save to apply.', 'success');
+      await updateBrandConfig({ logoUrl: uploadedUrl });
+      showToast('Logo uploaded and saved to storefront.', 'success');
     } catch (err: any) {
       showToast(err.message || 'Logo upload failed. Please use a valid JPG, PNG, or WEBP image.', 'error');
     } finally {
       setUploadingLogo(false);
+      input.value = '';
     }
   };
 
   // Add New Owner or Co-Owner
   const handleAddOwner = () => {
+    hasLocalEditsRef.current = true;
     const newId = `owner-${Date.now()}`;
     const newOwner: ShopOwner = {
       id: newId,
@@ -96,6 +128,8 @@ export const AdminSettingsPage: React.FC = () => {
       return;
     }
 
+    hasLocalEditsRef.current = true;
+
     const removedName = owners[indexToRemove]?.name || `Owner ${indexToRemove + 1}`;
     const updated = owners.filter((_, idx) => idx !== indexToRemove);
     setOwners(updated);
@@ -103,24 +137,34 @@ export const AdminSettingsPage: React.FC = () => {
     showToast(`Removed "${removedName}" from store owners.`, 'info');
   };
 
-  // Handle Owner Photo File Upload
+  // Handle Owner Photo File Upload (auto-persists to brandConfig so change shows immediately)
   const handleOwnerPhotoUpload = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     try {
       setUploadingOwnerIndex(index);
       const uploadedUrl = await api.upload.uploadImage(file);
-      updateOwnerField(index, 'image', uploadedUrl);
-      showToast(`Photo for Owner ${index + 1} uploaded successfully. Click Save to apply.`, 'success');
+      const updatedOwners = owners.map((o, idx) =>
+        idx === index ? { ...o, image: uploadedUrl } : o
+      );
+      setOwners(updatedOwners);
+      await updateBrandConfig({
+        owners: updatedOwners,
+        ownersSectionTitle: ownersSectionTitle.trim(),
+      });
+      showToast(`Photo for Owner ${index + 1} uploaded and saved.`, 'success');
     } catch (err: any) {
       showToast(err.message || 'Owner photo upload failed. Please use a valid JPG, PNG, or WEBP image.', 'error');
     } finally {
       setUploadingOwnerIndex(null);
+      input.value = '';
     }
   };
 
   const updateOwnerField = (index: number, field: keyof ShopOwner, val: string) => {
+    hasLocalEditsRef.current = true;
     setOwners(prev => {
       const updated = [...prev];
       updated[index] = { ...updated[index], [field]: val };
@@ -130,6 +174,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const handleSaveLogoAndBrand = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    hasLocalEditsRef.current = false;
     await updateBrandConfig({
       name: storeName.trim(),
       brandName: storeName.trim(),
@@ -143,6 +188,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const handleSaveOwners = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    hasLocalEditsRef.current = false;
     await updateBrandConfig({
       owners,
       ownersSectionTitle: ownersSectionTitle.trim(),
@@ -151,6 +197,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const handleSaveContact = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    hasLocalEditsRef.current = false;
     await updateBrandConfig({
       supportPhone: supportPhone.trim(),
       secondaryPhone: secondaryPhone.trim(),
@@ -161,6 +208,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const handleSaveAll = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    hasLocalEditsRef.current = false;
     await updateBrandConfig({
       name: storeName.trim(),
       brandName: storeName.trim(),
@@ -455,9 +503,9 @@ export const AdminSettingsPage: React.FC = () => {
                   }`}
                 >
                   <img
-                    src={owner.image}
+                    src={owner.image || '/images/default-avatar.svg'}
                     alt={owner.name}
-                    onError={handleImageError}
+                    onError={handleAvatarError}
                     className="w-5 h-5 rounded-full object-cover border border-[#eae5e2]"
                   />
                   <span>{owner.name || `Owner ${idx + 1}`}</span>
@@ -494,9 +542,9 @@ export const AdminSettingsPage: React.FC = () => {
                   <label className="uppercase font-bold text-gray-600 block">Owner / Co-Owner Photo</label>
                   <div className="relative aspect-3/4 rounded-2xl overflow-hidden border-2 border-[#eae5e2] bg-[#fbf9f8] shadow-xs group">
                     <img
-                      src={owners[safeActiveTab].image}
+                      src={owners[safeActiveTab].image || '/images/default-avatar.svg'}
                       alt={owners[safeActiveTab].name}
-                      onError={handleImageError}
+                      onError={handleAvatarError}
                       className="w-full h-full object-cover object-top"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-3">
