@@ -169,6 +169,16 @@ export const api = {
   // Payments
   payments: {
     getConfig: () => request<any>('/payments/config'),
+    updateConfig: (body: {
+      enableOnlineUpiQr: boolean;
+      upiId?: string;
+      qrImageUrl?: string;
+      merchantName?: string;
+    }) =>
+      request<any>('/payments/admin/config', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
     initiate: (body: any) => request<any>('/payments/initiate', { method: 'POST', body: JSON.stringify(body) }),
     getAdminPayments: (params: Record<string, any> = {}) => {
       const query = new URLSearchParams();

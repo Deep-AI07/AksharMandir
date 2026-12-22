@@ -4,46 +4,72 @@ import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { getPaymentConfig } from '../config/env.js';
 
-async function getEffectiveUpiConfig() {
+export async function getEffectivePaymentConfig() {
   const envCfg = getPaymentConfig();
   let upiId = envCfg.upiId;
   let merchantName = envCfg.merchantName;
+  let enableOnlineUpiQr = false;
+  let enableCOD = true;
+  let qrImageUrl = '';
 
   try {
     const setting = await prisma.storeSetting.findUnique({ where: { key: 'PAYMENT_CONFIG' } });
     if (setting?.value) {
       const parsed = JSON.parse(setting.value);
-      if (parsed.upiId && !upiId) upiId = String(parsed.upiId).trim();
-      if (parsed.merchantName) merchantName = String(parsed.merchantName).trim();
+      if (typeof parsed.upiId === 'string' && parsed.upiId.trim() !== '') {
+        upiId = parsed.upiId.trim();
+      }
+      if (typeof parsed.merchantName === 'string' && parsed.merchantName.trim() !== '') {
+        merchantName = parsed.merchantName.trim();
+      }
+      if (typeof parsed.qrImageUrl === 'string') {
+        qrImageUrl = parsed.qrImageUrl.trim();
+      }
+      if (typeof parsed.enableOnlineUpiQr === 'boolean') {
+        enableOnlineUpiQr = parsed.enableOnlineUpiQr;
+      } else if (typeof parsed.enableUPI === 'boolean' || typeof parsed.enableQR === 'boolean') {
+        enableOnlineUpiQr = Boolean(parsed.enableUPI || parsed.enableQR);
+      }
+      if (typeof parsed.enableCOD === 'boolean') {
+        enableCOD = parsed.enableCOD;
+      }
     }
   } catch {
-    // Use env fallback
+    // Use defaults
   }
 
   return {
     ...envCfg,
     upiId: upiId || 'aksharmandir@icici',
     merchantName: merchantName || 'Akshar Mandir',
+    qrImageUrl,
+    enableCOD,
+    enableOnlineUpiQr,
   };
 }
 
-// GET /api/payments/config - Public: Get safe payment capabilities for checkout
+// GET /api/payments/config - Public: Get payment methods & UPI/QR config for checkout
 export const getPublicPaymentConfig = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const cfg = await getEffectiveUpiConfig();
+    const cfg = await getEffectivePaymentConfig();
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {
         mode: cfg.mode,
-        isRazorpayEnabled: cfg.isRazorpayEnabled,
-        razorpayKeyId: cfg.isRazorpayEnabled ? cfg.razorpayKeyId : null,
+        isRazorpayEnabled: false,
+        razorpayKeyId: null,
         upiId: cfg.upiId,
+        qrImageUrl: cfg.qrImageUrl,
         merchantName: cfg.merchantName,
+        enableCOD: cfg.enableCOD,
+        enableOnlineUpiQr: cfg.enableOnlineUpiQr,
         methods: {
-          UPI: true,
-          QR: true,
-          CARD: cfg.isRazorpayEnabled,
-          COD: true,
+          COD: cfg.enableCOD,
+          UPI_QR: cfg.enableOnlineUpiQr,
+          UPI: cfg.enableOnlineUpiQr,
+          QR: cfg.enableOnlineUpiQr,
+          CARD: false,
         },
       },
     });
@@ -52,7 +78,63 @@ export const getPublicPaymentConfig = async (_req: Request, res: Response): Prom
   }
 };
 
-// POST /api/payments/initiate - Initialize payment session (Razorpay order or UPI QR payload)
+// POST /api/payments/admin/config - Admin: Update COD / UPI / QR code settings
+export const updateAdminPaymentConfig = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { enableOnlineUpiQr, upiId, qrImageUrl, merchantName } = req.body;
+    const current = await getEffectivePaymentConfig();
+
+    const nextConfig = {
+      enableCOD: true,
+      enableOnlineUpiQr:
+        typeof enableOnlineUpiQr === 'boolean' ? enableOnlineUpiQr : current.enableOnlineUpiQr,
+      enableUPI:
+        typeof enableOnlineUpiQr === 'boolean' ? enableOnlineUpiQr : current.enableOnlineUpiQr,
+      enableQR:
+        typeof enableOnlineUpiQr === 'boolean' ? enableOnlineUpiQr : current.enableOnlineUpiQr,
+      enableCard: false,
+      upiId: typeof upiId === 'string' ? upiId.trim() : current.upiId,
+      qrImageUrl: typeof qrImageUrl === 'string' ? qrImageUrl.trim() : current.qrImageUrl,
+      merchantName:
+        typeof merchantName === 'string' && merchantName.trim()
+          ? merchantName.trim()
+          : current.merchantName,
+      codExtraCharge: 0,
+    };
+
+    if (nextConfig.enableOnlineUpiQr && !nextConfig.upiId && !nextConfig.qrImageUrl) {
+      res.status(400).json({
+        success: false,
+        message: 'Please provide a UPI ID or upload a QR Code photo before enabling UPI / QR payment.',
+      });
+      return;
+    }
+
+    await prisma.storeSetting.upsert({
+      where: { key: 'PAYMENT_CONFIG' },
+      update: {
+        value: JSON.stringify(nextConfig),
+        isPublic: true,
+      },
+      create: {
+        key: 'PAYMENT_CONFIG',
+        value: JSON.stringify(nextConfig),
+        description: 'Accepted Payment Methods and UPI/QR Config',
+        isPublic: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: 'Payment settings updated successfully.',
+      data: nextConfig,
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Error updating payment settings.' });
+  }
+};
+
+// POST /api/payments/initiate - Initialize payment details (COD or Admin-enabled UPI/QR)
 export const initiatePayment = async (req: Request, res: Response): Promise<void> => {
   try {
     const { amount, paymentMethod } = req.body;
@@ -68,61 +150,26 @@ export const initiatePayment = async (req: Request, res: Response): Promise<void
       return;
     }
 
-    const cfg = await getEffectiveUpiConfig();
+    const cfg = await getEffectivePaymentConfig();
     const methodUpper = String(paymentMethod).toUpperCase();
-    const paymentId = `PAY-${methodUpper.slice(0, 3)}-${Date.now().toString().slice(-6)}`;
 
-    // If Razorpay is configured and method is online (CARD, UPI, QR)
-    if (cfg.isRazorpayEnabled && methodUpper !== 'COD') {
-      const amountPaise = Math.round(numAmount * 100);
-      const authHeader = Buffer.from(`${cfg.razorpayKeyId}:${cfg.razorpayKeySecret}`).toString('base64');
-
-      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${authHeader}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: amountPaise,
-          currency: 'INR',
-          receipt: paymentId,
-        }),
-      });
-
-      const rzpData: any = await rzpRes.json().catch(() => null);
-      if (!rzpRes.ok || !rzpData?.id) {
-        res.status(502).json({
-          success: false,
-          message: rzpData?.error?.description || 'Failed to initialize Razorpay payment order.',
-        });
-        return;
-      }
-
-      res.json({
-        success: true,
-        data: {
-          paymentId,
-          gateway: 'razorpay',
-          isLiveGateway: true,
-          razorpayOrderId: rzpData.id,
-          razorpayKeyId: cfg.razorpayKeyId,
-          amount: numAmount,
-          amountPaise,
-          currency: 'INR',
-        },
-      });
-      return;
-    }
-
-    // Without live gateway, raw card collection is blocked
     if (methodUpper === 'CARD') {
       res.status(400).json({
         success: false,
-        message: 'Online Card payments require live Razorpay gateway keys. Please select UPI, QR, or Cash on Delivery.',
+        message: 'Card payments are disabled. Only Cash on Delivery or UPI / QR payment is accepted.',
       });
       return;
     }
+
+    if (methodUpper !== 'COD' && !cfg.enableOnlineUpiQr) {
+      res.status(400).json({
+        success: false,
+        message: 'UPI / QR payment is currently disabled. Please choose Cash on Delivery.',
+      });
+      return;
+    }
+
+    const paymentId = `PAY-${methodUpper.slice(0, 3)}-${Date.now().toString().slice(-6)}`;
 
     const gatewayDetails: Record<string, any> = {
       mode: cfg.mode,
@@ -133,19 +180,14 @@ export const initiatePayment = async (req: Request, res: Response): Promise<void
       timestamp: new Date().toISOString(),
     };
 
-    if (methodUpper === 'UPI') {
-      gatewayDetails.vpa = cfg.upiId;
-      gatewayDetails.merchantName = cfg.merchantName;
-      gatewayDetails.note = 'Akshar Mandir Order';
-      gatewayDetails.upiUri = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.merchantName)}&am=${numAmount}&cu=INR&tn=${encodeURIComponent(`Order_${paymentId}`)}`;
-    } else if (methodUpper === 'QR' || methodUpper === 'QR CODE') {
-      gatewayDetails.vpa = cfg.upiId;
-      gatewayDetails.merchantName = cfg.merchantName;
-      gatewayDetails.qrPayload = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.merchantName)}&am=${numAmount}&cu=INR&tn=${encodeURIComponent(`Order_${paymentId}`)}`;
-      gatewayDetails.expiresInSeconds = 600;
-    } else if (methodUpper === 'COD') {
+    if (methodUpper === 'COD') {
       gatewayDetails.isCod = true;
       gatewayDetails.pendingVerification = true;
+    } else {
+      gatewayDetails.vpa = cfg.upiId;
+      gatewayDetails.qrImageUrl = cfg.qrImageUrl;
+      gatewayDetails.merchantName = cfg.merchantName;
+      gatewayDetails.upiUri = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.merchantName)}&am=${numAmount}&cu=INR&tn=${encodeURIComponent(`Order_${paymentId}`)}`;
     }
 
     res.json({

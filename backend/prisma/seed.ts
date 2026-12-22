@@ -598,15 +598,17 @@ async function main() {
     data: {
       key: 'PAYMENT_CONFIG',
       value: JSON.stringify({
-        enableUPI: true,
-        enableQR: true,
-        enableCard: true,
         enableCOD: true,
+        enableOnlineUpiQr: false,
+        enableUPI: false,
+        enableQR: false,
+        enableCard: false,
         upiId: 'aksharmandir@icici',
+        qrImageUrl: '',
         merchantName: 'Akshar Mandir Sanctums',
         codExtraCharge: 0
       }),
-      description: 'Accepted Payment Methods and Gateway Flags',
+      description: 'Accepted Payment Methods and UPI/QR Config',
       isPublic: true,
     }
   });

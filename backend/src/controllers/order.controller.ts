@@ -4,7 +4,7 @@ import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isValidPhone, isValidPincode, isNonEmptyString } from '../validators/index.js';
 import { getPaymentConfig } from '../config/env.js';
-import { verifyRazorpaySignature } from './payment.controller.js';
+import { getEffectivePaymentConfig, verifyRazorpaySignature } from './payment.controller.js';
 
 // Safe JSON parser helper for address snapshots
 const safeParseJson = (data: any, fallback: any = {}) => {
@@ -76,17 +76,29 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       }
     }
 
-    const validPaymentMethods = ['UPI', 'QR', 'CARD', 'COD', 'UPI / QR', 'Credit/Debit Card', 'Cash on Delivery'];
+    const validPaymentMethods = ['COD', 'Cash on Delivery', 'UPI_QR', 'UPI', 'QR', 'UPI / QR'];
     if (!validPaymentMethods.includes(paymentMethod)) {
-      res.status(400).json({ success: false, message: 'Invalid payment method selected.' });
+      res.status(400).json({
+        success: false,
+        message: 'Only Cash on Delivery or UPI / QR Code payment methods are supported.',
+      });
       return;
     }
 
     // Standardize payment method
-    let standardPaymentMethod = 'UPI';
-    if (paymentMethod.includes('QR') || paymentMethod === 'QR') standardPaymentMethod = 'QR';
-    else if (paymentMethod.includes('Card') || paymentMethod === 'CARD') standardPaymentMethod = 'CARD';
-    else if (paymentMethod.includes('Cash') || paymentMethod === 'COD') standardPaymentMethod = 'COD';
+    let standardPaymentMethod = 'UPI_QR';
+    if (paymentMethod.includes('Cash') || paymentMethod === 'COD') {
+      standardPaymentMethod = 'COD';
+    }
+
+    const effectivePayConfig = await getEffectivePaymentConfig();
+    if (standardPaymentMethod !== 'COD' && !effectivePayConfig.enableOnlineUpiQr) {
+      res.status(400).json({
+        success: false,
+        message: 'UPI / QR Code payment is currently disabled. Please choose Cash on Delivery.',
+      });
+      return;
+    }
 
     // Start DB Transaction for Inventory Decrement & Order Creation
     const result = await prisma.$transaction(async (tx) => {
