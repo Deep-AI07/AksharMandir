@@ -60,9 +60,24 @@ export const api = {
     register: (body: any) => request<any>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
     login: (body: any) => request<any>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
     adminLogin: (body: any) => request<any>('/auth/admin-login', { method: 'POST', body: JSON.stringify(body) }),
+    logout: () => request<any>('/auth/logout', { method: 'POST' }),
     getMe: () => request<any>('/auth/me'),
     updateProfile: (body: any) => request<any>('/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
     changePassword: (body: any) => request<any>('/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
+    sendPhoneVerification: (phone?: string) =>
+      request<any>('/auth/phone/send-verification', { method: 'POST', body: JSON.stringify({ phone }) }),
+    verifyPhone: (code: string) =>
+      request<any>('/auth/phone/verify', { method: 'POST', body: JSON.stringify({ code }) }),
+    forgotPasswordSendCode: (channel: 'EMAIL' | 'PHONE', identifier: string) =>
+      request<any>('/auth/forgot-password/send-code', {
+        method: 'POST',
+        body: JSON.stringify({ channel, identifier }),
+      }),
+    forgotPasswordReset: (body: { channel: 'EMAIL' | 'PHONE'; identifier: string; code: string; newPassword: string }) =>
+      request<any>('/auth/forgot-password/reset', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
   },
 
   // Categories

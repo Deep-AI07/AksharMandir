@@ -20,6 +20,7 @@ const CheckoutPage = lazy(() => import('./pages/Checkout/CheckoutPage').then((m)
 const AccountPage = lazy(() => import('./pages/Account/AccountPage').then((m) => ({ default: m.AccountPage })));
 const LoginPage = lazy(() => import('./pages/Login/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('./pages/Register/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const TrackOrderPage = lazy(() => import('./pages/TrackOrder/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage })));
@@ -101,6 +102,7 @@ export const AppContent: React.FC = () => {
           <Route path="/account/orders/:id" element={<StorefrontLayout><AccountPage /></StorefrontLayout>} />
           <Route path="/login" element={<StorefrontLayout><LoginPage /></StorefrontLayout>} />
           <Route path="/register" element={<StorefrontLayout><RegisterPage /></StorefrontLayout>} />
+          <Route path="/forgot-password" element={<StorefrontLayout><ForgotPasswordPage /></StorefrontLayout>} />
           <Route path="/about" element={<StorefrontLayout><AboutPage /></StorefrontLayout>} />
           <Route path="/contact" element={<StorefrontLayout><ContactPage /></StorefrontLayout>} />
           <Route path="/track-order" element={<StorefrontLayout><TrackOrderPage /></StorefrontLayout>} />

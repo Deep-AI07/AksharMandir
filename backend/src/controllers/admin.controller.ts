@@ -252,10 +252,10 @@ export const getSalesReports = async (req: Request, res: Response): Promise<void
 // GET /api/admin/customers - List customers and admin users with order stats & permissions
 export const getAdminCustomers = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { search, role, page = '1', limit = '50' } = req.query;
+    const { search, role, page = '1', limit = '200' } = req.query;
 
     const pageNumber = Math.max(1, parseInt(page as string, 10) || 1);
-    const pageSize = Math.max(1, parseInt(limit as string, 10) || 50);
+    const pageSize = Math.min(500, Math.max(1, parseInt(limit as string, 10) || 200));
     const skip = (pageNumber - 1) * pageSize;
 
     const where: any = {};
@@ -299,6 +299,7 @@ export const getAdminCustomers = async (req: Request, res: Response): Promise<vo
         name: c.name,
         email: c.email,
         phone: c.phone,
+        isPhoneVerified: c.isPhoneVerified,
         role: c.role,
         preferredDeity: c.preferredDeity,
         totalOrders: c.orders.length,
@@ -310,6 +311,7 @@ export const getAdminCustomers = async (req: Request, res: Response): Promise<vo
       };
     });
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {
@@ -403,7 +405,7 @@ export const createAdminCustomer = async (req: Request, res: Response): Promise<
 export const updateAdminCustomer = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { name, email, phone, role, password } = req.body;
+    const { name, email, phone, role, password, isPhoneVerified } = req.body;
 
     const existingUser = await prisma.user.findUnique({ where: { id } });
     if (!existingUser) {
@@ -425,7 +427,15 @@ export const updateAdminCustomer = async (req: Request, res: Response): Promise<
         res.status(400).json({ success: false, message: 'Please provide a valid phone number.' });
         return;
       }
-      dataToUpdate.phone = phone ? phone.trim() : null;
+      const nextPhone = phone ? phone.trim() : null;
+      dataToUpdate.phone = nextPhone;
+      if ((nextPhone || '') !== (existingUser.phone || '')) {
+        dataToUpdate.isPhoneVerified = false;
+      }
+    }
+
+    if (typeof isPhoneVerified === 'boolean') {
+      dataToUpdate.isPhoneVerified = isPhoneVerified;
     }
 
     if (role && (role === 'CUSTOMER' || role === 'ADMIN')) dataToUpdate.role = role;
@@ -462,6 +472,7 @@ export const updateAdminCustomer = async (req: Request, res: Response): Promise<
         name: true,
         email: true,
         phone: true,
+        isPhoneVerified: true,
         role: true,
         createdAt: true,
         updatedAt: true,

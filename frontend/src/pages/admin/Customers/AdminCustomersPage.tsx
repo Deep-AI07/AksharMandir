@@ -224,13 +224,24 @@ export const AdminCustomersPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={openAddModal}
-          className="px-5 py-2.5 bg-[#570000] text-white hover:bg-[#800000] text-xs font-bold rounded-xl shadow-md flex items-center gap-2 transition-all shrink-0 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Customer / Admin</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={fetchCustomers}
+            disabled={loading}
+            className="px-4 py-2.5 bg-white border border-[#eae5e2] text-gray-700 hover:border-[#570000] hover:text-[#570000] text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            onClick={openAddModal}
+            className="px-5 py-2.5 bg-[#570000] text-white hover:bg-[#800000] text-xs font-bold rounded-xl shadow-md flex items-center gap-2 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Customer / Admin</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Tabs & Search Bar */}
@@ -351,7 +362,20 @@ export const AdminCustomersPage: React.FC = () => {
 
                       <td className="p-4">
                         <p className="text-gray-700 font-medium">{c.email}</p>
-                        <p className="text-gray-400 font-mono text-[11px]">{c.phone || 'No phone'}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <p className="text-gray-400 font-mono text-[11px]">{c.phone || 'No phone'}</p>
+                          {c.phone && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                c.isPhoneVerified
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : 'bg-stone-100 text-stone-500'
+                              }`}
+                            >
+                              {c.isPhoneVerified ? 'Verified' : 'Unverified'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="p-4">

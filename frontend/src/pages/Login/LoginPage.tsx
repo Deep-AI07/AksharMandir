@@ -63,7 +63,12 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-xs uppercase font-bold text-gray-500 block mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs uppercase font-bold text-gray-500 block">Password</label>
+              <Link to="/forgot-password" className="text-[11px] font-bold text-[#570000] hover:underline">
+                Forgot Password?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input

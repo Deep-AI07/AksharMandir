@@ -39,6 +39,7 @@ export interface AppContextType {
   register: (data: { name: string; email: string; password: string; phone?: string; preferredDeity?: string }) => Promise<{ success: boolean; message: string }>;
   adminLogin: (email: string, password: string) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
+  syncUserProfile: (updatedUser: UserProfile) => void;
   updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
   changePassword: (currentPass: string, newPass: string) => Promise<{ success: boolean; message: string }>;
 
@@ -438,6 +439,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
+    api.auth.logout().catch(() => {});
     localStorage.removeItem('akshar_auth_token');
     localStorage.removeItem('akshar_user_profile');
     setToken(null);
@@ -447,8 +449,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAddresses([]);
     refreshCart();
     refreshWishlist();
-    showToast('You have been logged out.', 'info');
+    showToast('You have been signed out. Your account & data stay saved.', 'info');
   };
+
+  const syncUserProfile = useCallback((updatedUser: UserProfile) => {
+    setUser(updatedUser);
+    localStorage.setItem('akshar_user_profile', JSON.stringify(updatedUser));
+  }, []);
 
   const updateUserProfile = async (updates: Partial<UserProfile>) => {
     try {
@@ -786,6 +793,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         register,
         adminLogin,
         logout,
+        syncUserProfile,
         updateUserProfile,
         changePassword,
         categories,
