@@ -487,11 +487,17 @@ export const CheckoutPage: React.FC = () => {
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              to="/account/orders"
+              to={`/track-order?order=${encodeURIComponent(placedOrder.orderNumber)}`}
               className="px-5 py-2.5 rounded-xl bg-[#570000] text-white text-xs font-bold hover:bg-[#800000] shadow-sm flex items-center gap-1.5 transition-colors"
             >
-              <span>View in My Orders</span>
+              <span>Track Order Status</span>
               <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              to="/account/orders"
+              className="px-5 py-2.5 rounded-xl border border-[#eae5e2] bg-white text-gray-700 hover:text-[#570000] hover:border-[#570000] text-xs font-semibold shadow-2xs transition-colors flex items-center gap-1.5"
+            >
+              <span>View in My Orders</span>
             </Link>
             <Link
               to="/mandirs"

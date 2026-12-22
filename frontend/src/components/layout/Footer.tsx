@@ -158,7 +158,7 @@ export const Footer: React.FC = () => {
                 <Link to="/account" className="hover:text-[#fdcc87] transition-colors">My Account & Orders</Link>
               </li>
               <li>
-                <Link to="/account/orders" className="hover:text-[#fdcc87] transition-colors">Track Orders & Invoices</Link>
+                <Link to="/track-order" className="hover:text-[#fdcc87] transition-colors">Track Order Status</Link>
               </li>
               <li>
                 <Link to="/cart" className="hover:text-[#fdcc87] transition-colors">Shopping Cart</Link>

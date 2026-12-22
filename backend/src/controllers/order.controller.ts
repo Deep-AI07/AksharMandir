@@ -359,13 +359,14 @@ export const getMyOrders = async (req: AuthRequest, res: Response): Promise<void
 // GET /api/orders/:id - Customer / Admin: Get order details by ID or orderNumber
 export const getOrderById = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { id } = req.params;
+    const rawId = (req.params.id || '').trim();
 
     const order = await prisma.order.findFirst({
       where: {
         OR: [
-          { id },
-          { orderNumber: id }
+          { id: rawId },
+          { orderNumber: rawId },
+          { orderNumber: rawId.toUpperCase() }
         ]
       },
       include: {
@@ -381,7 +382,7 @@ export const getOrderById = async (req: AuthRequest, res: Response): Promise<voi
     });
 
     if (!order) {
-      res.status(404).json({ success: false, message: 'Order not found.' });
+      res.status(404).json({ success: false, message: 'Order not found. Please check your Order Number.' });
       return;
     }
 
@@ -397,13 +398,21 @@ export const getOrderById = async (req: AuthRequest, res: Response): Promise<voi
       const verifyEmail = (req.query.email as string) || (req.headers['x-order-email'] as string);
       const verifyPhone = (req.query.phone as string) || (req.headers['x-order-phone'] as string);
 
-      const emailMatches = verifyEmail && verifyEmail.toLowerCase().trim() === order.customerEmail.toLowerCase();
-      const phoneMatches = verifyPhone && verifyPhone.trim() === order.customerPhone.trim();
+      const normalizeDigits = (val: string) => val.replace(/\D/g, '');
+      const orderDigits = normalizeDigits(order.customerPhone || '');
+      const verifyDigits = verifyPhone ? normalizeDigits(verifyPhone) : '';
+
+      const emailMatches = Boolean(verifyEmail && verifyEmail.toLowerCase().trim() === order.customerEmail.toLowerCase());
+      const phoneMatches = Boolean(
+        verifyDigits.length >= 6 &&
+        orderDigits.length >= 6 &&
+        (orderDigits === verifyDigits || orderDigits.slice(-10) === verifyDigits.slice(-10))
+      );
 
       if (!emailMatches && !phoneMatches) {
         res.status(403).json({
           success: false,
-          message: 'Access restricted: Please log in or provide matching order email verification to view this order.'
+          message: 'Please provide the matching Email Address or Mobile Number used for this order.'
         });
         return;
       }

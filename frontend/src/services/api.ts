@@ -136,7 +136,14 @@ export const api = {
   orders: {
     create: (body: any) => request<any>('/orders', { method: 'POST', body: JSON.stringify(body) }),
     getMyOrders: () => request<any>('/orders/my-orders'),
-    getById: (id: string) => request<any>(`/orders/${id}`),
+    getById: (id: string) => request<any>(`/orders/${encodeURIComponent(id)}`),
+    track: (orderRef: string, verification?: { email?: string; phone?: string }) => {
+      const query = new URLSearchParams();
+      if (verification?.email?.trim()) query.append('email', verification.email.trim());
+      if (verification?.phone?.trim()) query.append('phone', verification.phone.trim());
+      const qs = query.toString();
+      return request<any>(`/orders/${encodeURIComponent(orderRef.trim())}${qs ? `?${qs}` : ''}`);
+    },
     getAdminOrders: (params: Record<string, any> = {}) => {
       const query = new URLSearchParams();
       Object.entries(params).forEach(([key, val]) => {

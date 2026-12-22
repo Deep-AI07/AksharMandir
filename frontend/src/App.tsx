@@ -22,6 +22,7 @@ const LoginPage = lazy(() => import('./pages/Login/LoginPage').then((m) => ({ de
 const RegisterPage = lazy(() => import('./pages/Register/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const TrackOrderPage = lazy(() => import('./pages/TrackOrder/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage })));
 
 // Lazy-loaded Admin Portal
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
@@ -102,6 +103,7 @@ export const AppContent: React.FC = () => {
           <Route path="/register" element={<StorefrontLayout><RegisterPage /></StorefrontLayout>} />
           <Route path="/about" element={<StorefrontLayout><AboutPage /></StorefrontLayout>} />
           <Route path="/contact" element={<StorefrontLayout><ContactPage /></StorefrontLayout>} />
+          <Route path="/track-order" element={<StorefrontLayout><TrackOrderPage /></StorefrontLayout>} />
 
           {/* Admin Authentication */}
           <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -35,6 +35,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { InvoiceModal } from '../../components/common/InvoiceModal';
+import { OrderTrackingTimeline } from '../../components/common/OrderTrackingTimeline';
 import { downloadInvoicePdf, printInvoice } from '../../utils/invoiceUtils';
 
 export const AccountPage: React.FC = () => {
@@ -172,6 +173,11 @@ export const AccountPage: React.FC = () => {
           </Link>
           <Link to="/register" className="px-6 py-2.5 border border-[#eae5e2] text-xs font-semibold rounded-xl">
             Register
+          </Link>
+        </div>
+        <div className="pt-2">
+          <Link to="/track-order" className="text-xs font-bold text-[#570000] hover:underline">
+            Placed a guest order? Track Order by Order Number →
           </Link>
         </div>
       </div>
@@ -989,10 +995,10 @@ export const AccountPage: React.FC = () => {
       {/* Track Order Modal */}
       {trackingOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
+          <div className="bg-white max-w-2xl w-full rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center pb-3 border-b border-[#eae5e2]">
               <div>
-                <span className="text-[10px] uppercase font-bold text-[#7b581e]">Tracking Mandir Dispatch</span>
+                <span className="text-[10px] uppercase font-bold text-[#7b581e]">Live Order Status</span>
                 <h3 className="font-serif font-bold text-base text-[#1f1c1b]">{trackingOrder.orderNumber}</h3>
               </div>
               <button onClick={() => setTrackingOrder(null)} className="p-1 hover:bg-gray-100 rounded-lg">
@@ -1000,36 +1006,18 @@ export const AccountPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Tracking Steps */}
-            <div className="space-y-4 text-xs">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <div>
-                  <strong className="text-gray-800">Order Confirmed</strong>
-                  <p className="text-gray-400">Timber allocation & seasoning verified.</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <div>
-                  <strong className="text-gray-800">Master Artisan Crafting</strong>
-                  <p className="text-gray-400">Hand-carved jaali and Gopuram fitting.</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Clock className={`w-5 h-5 shrink-0 ${trackingOrder.deliveryStatus === 'DELIVERED' ? 'text-emerald-600' : 'text-amber-500'}`} />
-                <div>
-                  <strong className="text-gray-800">Safe Mandir Dispatch</strong>
-                  <p className="text-gray-400">Delivery Status: {trackingOrder.deliveryStatus.replace('_', ' ')}</p>
-                </div>
-              </div>
-            </div>
+            <OrderTrackingTimeline
+              order={trackingOrder}
+              formatPrice={formatPrice}
+              onViewInvoice={(ord) => {
+                setTrackingOrder(null);
+                setInvoiceOrder(ord);
+              }}
+            />
 
             <button
               onClick={() => setTrackingOrder(null)}
-              className="w-full py-2.5 rounded-xl bg-[#570000] text-white text-xs font-bold"
+              className="w-full py-2.5 rounded-xl border border-[#eae5e2] text-gray-700 hover:border-[#570000] hover:text-[#570000] text-xs font-bold"
             >
               Close
             </button>

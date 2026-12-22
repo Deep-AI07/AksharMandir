@@ -258,6 +258,17 @@ export const Header: React.FC = () => {
             </Link>
 
             <Link
+              to="/track-order"
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                location.pathname === '/track-order'
+                  ? 'text-[#570000] font-semibold bg-[#570000]/5'
+                  : 'text-[#1f1c1b] hover:text-[#570000] hover:bg-[#f6f3f2]'
+              }`}
+            >
+              Track Order
+            </Link>
+
+            <Link
               to="/contact"
               className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                 location.pathname === '/contact'
@@ -515,6 +526,7 @@ export const Header: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
           </Link>
           <Link to="/about" className={mobileLinkClass(isNavActive('/about'))}>Heritage Story</Link>
+          <Link to="/track-order" className={mobileLinkClass(isNavActive('/track-order'))}>Track Order</Link>
           <Link to="/contact" className={mobileLinkClass(isNavActive('/contact'))}>Contact &amp; Workshop</Link>
           <Link to="/wishlist" className={mobileLinkClass(isNavActive('/wishlist'))}>
             Saved Wishlist {wishlist.length > 0 ? `(${wishlist.length})` : ''}

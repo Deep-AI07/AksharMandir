@@ -11,6 +11,8 @@ import {
   Mail, 
   Calendar,
   Eye,
+  EyeOff,
+  Copy,
   X,
   Plus,
   Edit3,
@@ -45,7 +47,26 @@ export const AdminCustomersPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER');
+  const [showModalPassword, setShowModalPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const handleGenerateTempPassword = async () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+    let generated = '';
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i++) {
+      generated += chars[bytes[i] % chars.length];
+    }
+    setPassword(generated);
+    setShowModalPassword(true);
+    try {
+      await navigator.clipboard.writeText(generated);
+      showToast('Temporary password generated & copied to clipboard.', 'success');
+    } catch {
+      showToast('Temporary password generated.', 'info');
+    }
+  };
 
   const fetchCustomers = async () => {
     try {
@@ -78,6 +99,7 @@ export const AdminCustomersPage: React.FC = () => {
     setEmail('');
     setPhone('');
     setPassword('');
+    setShowModalPassword(false);
     setRole('CUSTOMER');
     setIsAddModalOpen(true);
   };
@@ -88,6 +110,7 @@ export const AdminCustomersPage: React.FC = () => {
     setEmail(c.email);
     setPhone(c.phone || '');
     setPassword('');
+    setShowModalPassword(false);
     setRole(c.role || 'CUSTOMER');
     setIsEditModalOpen(true);
   };
@@ -466,17 +489,37 @@ export const AdminCustomersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="uppercase font-bold text-gray-600 block mb-1">
-                  Password <span className="text-[#570000]">*</span>
-                </label>
-                <input
-                  type="password"
-                  required
-                  placeholder="Set initial password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-mono focus:outline-hidden focus:border-[#570000]"
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="uppercase font-bold text-gray-600 block">
+                    Password <span className="text-[#570000]">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateTempPassword}
+                    className="text-[10px] font-bold text-[#570000] hover:underline flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Generate & Copy</span>
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showModalPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Set initial password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-mono focus:outline-hidden focus:border-[#570000]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowModalPassword(prev => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                    aria-label={showModalPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showModalPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               {/* Role & Permissions Selector */}
@@ -602,16 +645,40 @@ export const AdminCustomersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="uppercase font-bold text-gray-600 block mb-1">
-                  Reset Password (Leave blank to keep current password)
-                </label>
-                <input
-                  type="password"
-                  placeholder="Enter new password if changing"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-mono focus:outline-hidden"
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="uppercase font-bold text-gray-600 block">
+                    Reset Password (Leave blank to keep current)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateTempPassword}
+                    className="text-[10px] font-bold text-[#570000] hover:underline flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Generate & Copy</span>
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showModalPassword ? 'text' : 'password'}
+                    placeholder="Enter new password to reset"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-mono focus:outline-hidden focus:border-[#570000]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowModalPassword(prev => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                    aria-label={showModalPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showModalPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-500 mt-1 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-[#7b581e] shrink-0" />
+                  <span>Existing user passwords are one-way encrypted and cannot be viewed; set a new password here if a user needs help signing in.</span>
+                </p>
               </div>
 
               {/* Role & Permissions Selector */}
