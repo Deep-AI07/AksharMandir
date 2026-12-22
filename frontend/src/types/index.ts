@@ -234,6 +234,7 @@ export interface BrandConfig {
   subTagline?: string;
   supportPhone: string;
   secondaryPhone?: string;
+  whatsappPhone?: string;
   contactPhone?: string;
   supportEmail: string;
   contactEmail?: string;

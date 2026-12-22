@@ -46,6 +46,7 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   copyrightText: '© 2026 Akshar Mandir (Since 1996). Founded by Thakarshibhai D. Vadgama • Dipakbhai T. Vadgama & Chirag R. Vadgama.',
   supportPhone: '+91 9998954673',
   secondaryPhone: '+91 9898214506',
+  whatsappPhone: '+91 8140092475',
   contactPhone: '+91 9998954673',
   supportEmail: 'vadgamadipak9696@gmail.com',
   contactEmail: 'vadgamadipak9696@gmail.com',
@@ -63,6 +64,10 @@ export function normalizeBrandConfig(raw?: Partial<BrandConfig> | null): BrandCo
   const merged: BrandConfig = {
     ...DEFAULT_BRAND_CONFIG,
     ...(raw || {}),
+    whatsappPhone:
+      raw?.whatsappPhone && String(raw.whatsappPhone).trim() !== ''
+        ? raw.whatsappPhone
+        : DEFAULT_BRAND_CONFIG.whatsappPhone,
     logoUrl:
       raw?.logoUrl && String(raw.logoUrl).trim() !== ''
         ? raw.logoUrl

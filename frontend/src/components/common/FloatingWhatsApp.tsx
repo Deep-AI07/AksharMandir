@@ -5,8 +5,15 @@ import { MessageCircle } from 'lucide-react';
 export const FloatingWhatsApp: React.FC = () => {
   const { brandConfig } = useApp();
 
-  const phoneNumber = brandConfig.supportPhone ? brandConfig.supportPhone.replace(/[^0-9]/g, '') : '919998954673';
-  const cleanPhone = phoneNumber || '919998954673';
+  const rawSource = (brandConfig.whatsappPhone || '918140092475').trim();
+  let digits = rawSource.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+  const cleanPhone = digits.length >= 10 ? digits : '918140092475';
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=Namaste%20Akshar%20Mandir,%20I%20would%20like%20to%20inquire%20about%20your%20handcrafted%20home%20mandirs.`;
 
   return (

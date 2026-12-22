@@ -32,6 +32,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [tagline, setTagline] = useState(brandConfig.tagline || 'MFG Wooden Temple • Since 1996');
   const [supportPhone, setSupportPhone] = useState(brandConfig.supportPhone || '+91 9998954673');
   const [secondaryPhone, setSecondaryPhone] = useState(brandConfig.secondaryPhone || '+91 9898214506');
+  const [whatsappPhone, setWhatsappPhone] = useState(brandConfig.whatsappPhone || '+91 8140092475');
   const [supportEmail, setSupportEmail] = useState(brandConfig.supportEmail || 'vadgamadipak9696@gmail.com');
   const [workshopLocations, setWorkshopLocations] = useState(brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
   const [primaryColor, setPrimaryColor] = useState(brandConfig.primaryColor || '#570000');
@@ -60,6 +61,7 @@ export const AdminSettingsPage: React.FC = () => {
     setTagline(brandConfig.tagline || 'MFG Wooden Temple • Since 1996');
     setSupportPhone(brandConfig.supportPhone || '+91 9998954673');
     setSecondaryPhone(brandConfig.secondaryPhone || '+91 9898214506');
+    setWhatsappPhone(brandConfig.whatsappPhone || '+91 8140092475');
     setSupportEmail(brandConfig.supportEmail || 'vadgamadipak9696@gmail.com');
     setWorkshopLocations(brandConfig.workshopLocations || 'Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
     setPrimaryColor(brandConfig.primaryColor || '#570000');
@@ -201,6 +203,7 @@ export const AdminSettingsPage: React.FC = () => {
     await updateBrandConfig({
       supportPhone: supportPhone.trim(),
       secondaryPhone: secondaryPhone.trim(),
+      whatsappPhone: whatsappPhone.trim(),
       supportEmail: supportEmail.trim(),
       workshopLocations: workshopLocations.trim(),
     });
@@ -215,6 +218,7 @@ export const AdminSettingsPage: React.FC = () => {
       tagline: tagline.trim(),
       supportPhone: supportPhone.trim(),
       secondaryPhone: secondaryPhone.trim(),
+      whatsappPhone: whatsappPhone.trim(),
       supportEmail: supportEmail.trim(),
       workshopLocations: workshopLocations.trim(),
       primaryColor,
@@ -231,6 +235,7 @@ export const AdminSettingsPage: React.FC = () => {
     setTagline('MFG Wooden Temple • Since 1996');
     setSupportPhone('+91 9998954673');
     setSecondaryPhone('+91 9898214506');
+    setWhatsappPhone('+91 8140092475');
     setSupportEmail('vadgamadipak9696@gmail.com');
     setWorkshopLocations('Bethak Road, Nr. Rajpoot Samaj Vadi, Jam Khambhalia, Dist. : Devbhoomi Dwarka');
     setPrimaryColor('#570000');
@@ -715,7 +720,18 @@ export const AdminSettingsPage: React.FC = () => {
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
+              <label className="uppercase font-bold text-gray-600 block mb-1">Floating WhatsApp Chat Number</label>
+              <input
+                type="text"
+                value={whatsappPhone}
+                onChange={(e) => setWhatsappPhone(e.target.value)}
+                placeholder="+91 8140092475"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden"
+              />
+            </div>
+
+            <div>
               <label className="uppercase font-bold text-gray-600 block mb-1">Official Support Email</label>
               <input
                 type="email"
