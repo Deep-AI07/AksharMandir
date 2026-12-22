@@ -1049,19 +1049,28 @@ export const AccountPage: React.FC = () => {
                   <label className="uppercase font-bold text-gray-600 block mb-1">
                     Confirm New Password <span className="text-[#570000]">*</span>
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    placeholder="Re-enter new password"
-                    value={confirmNewPass}
-                    onChange={(e) => setConfirmNewPass(e.target.value)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border font-semibold focus:outline-hidden ${
-                      confirmNewPass && confirmNewPass !== newPass
-                        ? 'border-red-400 focus:border-red-500'
-                        : 'border-[#eae5e2] focus:border-[#570000]'
-                    }`}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showNewPass ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      placeholder="Re-enter new password"
+                      value={confirmNewPass}
+                      onChange={(e) => setConfirmNewPass(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#fbf9f8] border font-semibold focus:outline-hidden ${
+                        confirmNewPass && confirmNewPass !== newPass
+                          ? 'border-red-400 focus:border-red-500'
+                          : 'border-[#eae5e2] focus:border-[#570000]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPass(!showNewPass)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    >
+                      {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                   {confirmNewPass && confirmNewPass !== newPass && (
                     <span className="text-[10px] text-red-600 block mt-1">Passwords do not match</span>
                   )}

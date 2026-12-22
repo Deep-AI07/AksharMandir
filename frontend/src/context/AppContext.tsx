@@ -386,22 +386,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const register = async (data: { name: string; email: string; password: string; phone?: string; preferredDeity?: string }) => {
     try {
       const res = await api.auth.register(data);
-      if (res.success && res.data.token) {
-        localStorage.setItem('akshar_auth_token', res.data.token);
-        localStorage.setItem('akshar_user_profile', JSON.stringify(res.data.user));
-        setToken(res.data.token);
-        setUser(res.data.user);
-        showToast(res.message || 'Registration successful! Welcome.', 'success');
-
-        // Immediately refresh all user-specific state with newly obtained token
-        await Promise.allSettled([
-          refreshCart(),
-          refreshWishlist(),
-          refreshOrders(res.data.token),
-          refreshAddresses(res.data.token),
-          refreshCustomRequests(res.data.token),
-        ]);
-
+      if (res.success) {
+        showToast('Account created successfully! Please sign in with your email and password.', 'success');
         return { success: true, message: res.message };
       }
       return { success: false, message: 'Registration failed' };
