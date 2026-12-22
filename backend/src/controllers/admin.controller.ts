@@ -299,7 +299,6 @@ export const getAdminCustomers = async (req: Request, res: Response): Promise<vo
         name: c.name,
         email: c.email,
         phone: c.phone,
-        isPhoneVerified: c.isPhoneVerified,
         role: c.role,
         preferredDeity: c.preferredDeity,
         totalOrders: c.orders.length,
@@ -405,7 +404,7 @@ export const createAdminCustomer = async (req: Request, res: Response): Promise<
 export const updateAdminCustomer = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { name, email, phone, role, password, isPhoneVerified } = req.body;
+    const { name, email, phone, role, password } = req.body;
 
     const existingUser = await prisma.user.findUnique({ where: { id } });
     if (!existingUser) {
@@ -427,15 +426,7 @@ export const updateAdminCustomer = async (req: Request, res: Response): Promise<
         res.status(400).json({ success: false, message: 'Please provide a valid phone number.' });
         return;
       }
-      const nextPhone = phone ? phone.trim() : null;
-      dataToUpdate.phone = nextPhone;
-      if ((nextPhone || '') !== (existingUser.phone || '')) {
-        dataToUpdate.isPhoneVerified = false;
-      }
-    }
-
-    if (typeof isPhoneVerified === 'boolean') {
-      dataToUpdate.isPhoneVerified = isPhoneVerified;
+      dataToUpdate.phone = phone ? phone.trim() : null;
     }
 
     if (role && (role === 'CUSTOMER' || role === 'ADMIN')) dataToUpdate.role = role;
@@ -472,7 +463,6 @@ export const updateAdminCustomer = async (req: Request, res: Response): Promise<
         name: true,
         email: true,
         phone: true,
-        isPhoneVerified: true,
         role: true,
         createdAt: true,
         updatedAt: true,

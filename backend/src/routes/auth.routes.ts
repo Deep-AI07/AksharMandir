@@ -7,8 +7,6 @@ import {
   getMe,
   updateProfile,
   changePassword,
-  sendPhoneVerification,
-  verifyPhoneCode,
   forgotPasswordSendCode,
   forgotPasswordReset,
 } from '../controllers/auth.controller.js';
@@ -23,8 +21,6 @@ router.post('/logout', logoutUser);
 router.get('/me', requireAuth, getMe);
 router.put('/profile', requireAuth, updateProfile);
 router.post('/change-password', requireAuth, changePassword);
-router.post('/phone/send-verification', requireAuth, sendPhoneVerification);
-router.post('/phone/verify', requireAuth, verifyPhoneCode);
 router.post('/forgot-password/send-code', forgotPasswordSendCode);
 router.post('/forgot-password/reset', forgotPasswordReset);
 

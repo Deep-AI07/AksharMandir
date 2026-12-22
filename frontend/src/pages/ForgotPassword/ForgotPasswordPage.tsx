@@ -5,7 +5,6 @@ import { api } from '../../services/api';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import {
   Mail,
-  Phone,
   Lock,
   KeyRound,
   ArrowLeft,
@@ -14,15 +13,13 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  ShieldCheck,
 } from 'lucide-react';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { brandConfig, showToast } = useApp();
   const navigate = useNavigate();
 
-  const [channel, setChannel] = useState<'EMAIL' | 'PHONE'>('EMAIL');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [step, setStep] = useState<'REQUEST' | 'VERIFY'>('REQUEST');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -32,25 +29,23 @@ export const ForgotPasswordPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  const isCodeComplete = /^\d{6}$/.test(code.trim());
+
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setInfoMsg('');
 
-    const trimmed = identifier.trim();
+    const trimmed = email.trim().toLowerCase();
     if (!trimmed) {
-      setErrorMsg(
-        channel === 'EMAIL'
-          ? 'Please enter your registered email address.'
-          : 'Please enter your verified mobile number.'
-      );
+      setErrorMsg('Please enter your registered email address.');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await api.auth.forgotPasswordSendCode(channel, trimmed);
-      setInfoMsg(res.message || 'Verification code sent.');
+      const res = await api.auth.forgotPasswordSendCode(trimmed);
+      setInfoMsg(res.message || 'Verification code sent to your email.');
       setStep('VERIFY');
       showToast(res.message || 'Verification code sent.', 'success');
     } catch (err: any) {
@@ -64,8 +59,8 @@ export const ForgotPasswordPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!/^\d{6}$/.test(code.trim())) {
-      setErrorMsg('Please enter the 6-digit verification code.');
+    if (!isCodeComplete) {
+      setErrorMsg('Please enter the 6-digit verification code first.');
       return;
     }
 
@@ -82,8 +77,7 @@ export const ForgotPasswordPage: React.FC = () => {
     try {
       setLoading(true);
       const res = await api.auth.forgotPasswordReset({
-        channel,
-        identifier: identifier.trim(),
+        email: email.trim().toLowerCase(),
         code: code.trim(),
         newPassword,
       });
@@ -113,57 +107,9 @@ export const ForgotPasswordPage: React.FC = () => {
           <BrandLogo config={brandConfig} variant="compact" align="center" />
           <h1 className="text-2xl font-serif font-bold text-[#1f1c1b] pt-2">Reset Your Password</h1>
           <p className="text-xs text-gray-500">
-            Receive a 6-digit verification code via your email or your verified mobile number.
+            Enter your registered email address to receive a 6-digit verification code.
           </p>
         </div>
-
-        {/* Channel Switcher */}
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] text-xs font-bold">
-          <button
-            type="button"
-            disabled={step === 'VERIFY'}
-            onClick={() => {
-              setChannel('EMAIL');
-              setIdentifier('');
-              setErrorMsg('');
-            }}
-            className={`py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-              channel === 'EMAIL'
-                ? 'bg-[#570000] text-[#fdcc87] shadow-xs'
-                : 'text-gray-600 hover:text-[#570000]'
-            } disabled:opacity-60`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Email</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={step === 'VERIFY'}
-            onClick={() => {
-              setChannel('PHONE');
-              setIdentifier('');
-              setErrorMsg('');
-            }}
-            className={`py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-all ${
-              channel === 'PHONE'
-                ? 'bg-[#570000] text-[#fdcc87] shadow-xs'
-                : 'text-gray-600 hover:text-[#570000]'
-            } disabled:opacity-60`}
-          >
-            <Phone className="w-3.5 h-3.5" />
-            <span>Verified Mobile</span>
-          </button>
-        </div>
-
-        {channel === 'PHONE' && step === 'REQUEST' && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-            <span>
-              SMS codes are only sent if your mobile number is already verified in <strong>My Account → Profile Settings</strong>.
-            </span>
-          </div>
-        )}
 
         {errorMsg && (
           <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
@@ -183,20 +129,16 @@ export const ForgotPasswordPage: React.FC = () => {
           <form onSubmit={handleSendCode} className="space-y-4">
             <div>
               <label className="text-xs uppercase font-bold text-gray-500 block mb-1">
-                {channel === 'EMAIL' ? 'Registered Email Address' : 'Verified Mobile Number'}
+                Registered Email Address
               </label>
               <div className="relative">
-                {channel === 'EMAIL' ? (
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                ) : (
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                )}
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
-                  type={channel === 'EMAIL' ? 'email' : 'tel'}
+                  type="email"
                   required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={channel === 'EMAIL' ? 'name@example.com' : '+91 98765 43210'}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] text-xs font-semibold focus:outline-hidden focus:border-[#570000]"
                 />
               </div>
@@ -228,44 +170,64 @@ export const ForgotPasswordPage: React.FC = () => {
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-mono tracking-widest text-sm font-bold focus:outline-hidden focus:border-[#570000]"
                 />
               </div>
+              {!isCodeComplete && (
+                <p className="text-[11px] text-amber-700 mt-1.5 font-medium">
+                  Enter all 6 digits above to enable the reset password fields.
+                </p>
+              )}
             </div>
 
-            <div>
-              <label className="uppercase font-bold text-gray-500 block mb-1">New Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            <div className={`space-y-4 transition-opacity ${isCodeComplete ? 'opacity-100' : 'opacity-50'}`}>
+              <div>
+                <label className="uppercase font-bold text-gray-500 block mb-1">New Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    disabled={!isCodeComplete}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000] disabled:cursor-not-allowed disabled:bg-gray-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={!isCodeComplete}
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="uppercase font-bold text-gray-500 block mb-1">Confirm New Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter new password"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000]"
-                />
+              <div>
+                <label className="uppercase font-bold text-gray-500 block mb-1">Confirm New Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    disabled={!isCodeComplete}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000] disabled:cursor-not-allowed disabled:bg-gray-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={!isCodeComplete}
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -275,16 +237,18 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => {
                   setStep('REQUEST');
                   setCode('');
+                  setNewPassword('');
+                  setConfirmPassword('');
                   setErrorMsg('');
                 }}
                 className="px-4 py-3 rounded-xl border border-[#eae5e2] text-gray-600 font-bold hover:border-[#570000]"
               >
-                Change
+                Change Email
               </button>
               <button
                 type="submit"
-                disabled={loading}
-                className="flex-1 py-3 rounded-xl bg-[#570000] text-white hover:bg-[#800000] font-bold shadow-lg shadow-[#570000]/20 flex items-center justify-center gap-2 disabled:opacity-50"
+                disabled={loading || !isCodeComplete}
+                className="flex-1 py-3 rounded-xl bg-[#570000] text-white hover:bg-[#800000] font-bold shadow-lg shadow-[#570000]/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span>{loading ? 'Resetting Password...' : 'Reset Password'}</span>
                 <ArrowRight className="w-4 h-4" />

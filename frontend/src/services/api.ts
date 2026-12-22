@@ -64,16 +64,12 @@ export const api = {
     getMe: () => request<any>('/auth/me'),
     updateProfile: (body: any) => request<any>('/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
     changePassword: (body: any) => request<any>('/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
-    sendPhoneVerification: (phone?: string) =>
-      request<any>('/auth/phone/send-verification', { method: 'POST', body: JSON.stringify({ phone }) }),
-    verifyPhone: (code: string) =>
-      request<any>('/auth/phone/verify', { method: 'POST', body: JSON.stringify({ code }) }),
-    forgotPasswordSendCode: (channel: 'EMAIL' | 'PHONE', identifier: string) =>
+    forgotPasswordSendCode: (email: string) =>
       request<any>('/auth/forgot-password/send-code', {
         method: 'POST',
-        body: JSON.stringify({ channel, identifier }),
+        body: JSON.stringify({ email }),
       }),
-    forgotPasswordReset: (body: { channel: 'EMAIL' | 'PHONE'; identifier: string; code: string; newPassword: string }) =>
+    forgotPasswordReset: (body: { email: string; code: string; newPassword: string }) =>
       request<any>('/auth/forgot-password/reset', {
         method: 'POST',
         body: JSON.stringify(body),

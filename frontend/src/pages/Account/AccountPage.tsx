@@ -61,7 +61,6 @@ export const AccountPage: React.FC = () => {
     formatPrice,
     showToast,
     logout,
-    syncUserProfile,
     isAuthenticated,
     refreshOrders,
     refreshAddresses,
@@ -88,12 +87,6 @@ export const AccountPage: React.FC = () => {
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
   const [changingPass, setChangingPass] = useState(false);
-
-  // Mobile verification state
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
-  const [phoneOtpCode, setPhoneOtpCode] = useState('');
-  const [sendingPhoneOtp, setSendingPhoneOtp] = useState(false);
-  const [verifyingPhoneOtp, setVerifyingPhoneOtp] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -855,101 +848,17 @@ export const AccountPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="uppercase font-bold text-gray-600 block">Mobile Phone Number</label>
-                    {profilePhone.trim() && (
-                      user?.isPhoneVerified &&
-                      profilePhone.replace(/\D/g, '') === (user.phone || '').replace(/\D/g, '') ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Verified</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                          Not Verified
-                        </span>
-                      )
-                    )}
+                  <label className="uppercase font-bold text-gray-600 block mb-1">Mobile Phone Number</label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="tel"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000]"
+                    />
                   </div>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="tel"
-                        value={profilePhone}
-                        onChange={(e) => {
-                          setProfilePhone(e.target.value);
-                          setPhoneOtpSent(false);
-                        }}
-                        placeholder="+91 98765 43210"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] font-semibold focus:outline-hidden focus:border-[#570000]"
-                      />
-                    </div>
-                    {profilePhone.trim() &&
-                      !(
-                        user?.isPhoneVerified &&
-                        profilePhone.replace(/\D/g, '') === (user.phone || '').replace(/\D/g, '')
-                      ) && (
-                        <button
-                          type="button"
-                          disabled={sendingPhoneOtp}
-                          onClick={async () => {
-                            try {
-                              setSendingPhoneOtp(true);
-                              const res = await api.auth.sendPhoneVerification(profilePhone.trim());
-                              setPhoneOtpSent(true);
-                              showToast(res.message || 'Verification code sent to your mobile.', 'success');
-                            } catch (err: any) {
-                              showToast(err.message || 'Failed to send mobile verification code.', 'error');
-                            } finally {
-                              setSendingPhoneOtp(false);
-                            }
-                          }}
-                          className="px-3.5 py-2.5 rounded-xl border border-[#570000] text-[#570000] hover:bg-[#570000]/5 font-bold whitespace-nowrap disabled:opacity-50"
-                        >
-                          {sendingPhoneOtp ? 'Sending...' : phoneOtpSent ? 'Resend OTP' : 'Verify Mobile'}
-                        </button>
-                      )}
-                  </div>
-                  {phoneOtpSent && (
-                    <div className="mt-2 p-3 rounded-2xl bg-[#fbf9f8] border border-[#eae5e2] flex items-center gap-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={phoneOtpCode}
-                        onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="Enter 6-digit OTP"
-                        className="flex-1 px-3 py-2 rounded-xl bg-white border border-[#eae5e2] font-mono tracking-widest font-bold focus:outline-hidden focus:border-[#570000]"
-                      />
-                      <button
-                        type="button"
-                        disabled={verifyingPhoneOtp || phoneOtpCode.length !== 6}
-                        onClick={async () => {
-                          try {
-                            setVerifyingPhoneOtp(true);
-                            const res = await api.auth.verifyPhone(phoneOtpCode);
-                            if (res.data?.user) {
-                              syncUserProfile(res.data.user);
-                            }
-                            setPhoneOtpSent(false);
-                            setPhoneOtpCode('');
-                            showToast(res.message || 'Mobile number verified!', 'success');
-                          } catch (err: any) {
-                            showToast(err.message || 'Invalid verification code.', 'error');
-                          } finally {
-                            setVerifyingPhoneOtp(false);
-                          }
-                        }}
-                        className="px-4 py-2 rounded-xl bg-[#570000] text-white font-bold hover:bg-[#800000] disabled:opacity-50"
-                      >
-                        {verifyingPhoneOtp ? 'Verifying...' : 'Confirm OTP'}
-                      </button>
-                    </div>
-                  )}
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    Only verified mobile numbers can receive password reset codes via SMS.
-                  </p>
                 </div>
 
                 <div className="sm:col-span-2">
