@@ -63,13 +63,17 @@ export async function sendVerificationEmail(
   purpose: 'PASSWORD_RESET' | 'VERIFY_EMAIL'
 ): Promise<DeliveryResult> {
   const smtpUser = (process.env.SMTP_USER || '').trim();
-  const smtpPass = (process.env.SMTP_PASS || '').trim();
   const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const rawSmtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpPass = smtpHost.toLowerCase().includes('gmail')
+    ? rawSmtpPass.replace(/\s+/g, '')
+    : rawSmtpPass;
   const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10) || 465;
   const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
   const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+  const configuredFrom = (process.env.EMAIL_FROM || '').trim();
   const emailFrom = (
-    process.env.EMAIL_FROM ||
+    configuredFrom ||
     (smtpUser ? `Akshar Mandir <${smtpUser}>` : 'Akshar Mandir <onboarding@resend.dev>')
   ).trim();
 
@@ -92,39 +96,18 @@ export async function sendVerificationEmail(
     </div>
   `;
 
-  // 1. SMTP / Gmail App Password via Nodemailer (works for any recipient email)
-  if (smtpUser && smtpPass) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpPort === 465,
-        auth: { user: smtpUser, pass: smtpPass },
-      });
-
-      await transporter.sendMail({
-        from: emailFrom,
-        to: toEmail,
-        subject,
-        html,
-      });
-
-      return { delivered: true, mode: 'email' };
-    } catch (err: any) {
+  // 1. Brevo API (HTTPS Port 443 - works on Render Free Tier with any verified sender email in EMAIL_FROM)
+  if (brevoApiKey) {
+    const senderEmail = configuredFrom.replace(/.*<([^>]+)>.*/, '$1').trim();
+    if (!senderEmail) {
       return {
         delivered: false,
         mode: 'email',
-        reason: err?.message || 'Failed to send verification email via SMTP.',
+        reason: 'Please set EMAIL_FROM in Render Environment to your verified Brevo sender email address.',
       };
     }
-  }
 
-  // 2. Brevo API
-  if (brevoApiKey) {
     try {
-      const senderEmail = (process.env.EMAIL_FROM || 'vadgamadipak9696@gmail.com')
-        .replace(/.*<([^>]+)>.*/, '$1')
-        .trim();
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
@@ -156,7 +139,7 @@ export async function sendVerificationEmail(
     }
   }
 
-  // 3. Resend API
+  // 2. Resend API (HTTPS Port 443)
   if (resendApiKey) {
     try {
       const res = await fetch('https://api.resend.com/emails', {
@@ -188,6 +171,33 @@ export async function sendVerificationEmail(
         delivered: false,
         mode: 'email',
         reason: err?.message || 'Failed to contact email provider.',
+      };
+    }
+  }
+
+  // 3. SMTP via Nodemailer (requires Render paid tier or non-blocked SMTP host)
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+
+      await transporter.sendMail({
+        from: emailFrom,
+        to: toEmail,
+        subject,
+        html,
+      });
+
+      return { delivered: true, mode: 'email' };
+    } catch (err: any) {
+      return {
+        delivered: false,
+        mode: 'email',
+        reason: err?.message || 'Failed to send verification email via SMTP.',
       };
     }
   }
