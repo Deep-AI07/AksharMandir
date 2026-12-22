@@ -4,9 +4,19 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+  const ifEmpty = process.argv.includes('--if-empty');
+  if (ifEmpty) {
+    const existingUsers = await prisma.user.count().catch(() => 0);
+    if (existingUsers > 0) {
+      console.log('Database already has data; skipping initial seed.');
+      return;
+    }
+  }
+
   console.log('--- Starting Akshar Mandir Database Seeding ---');
 
   // Clean existing data
+  await prisma.verificationCode.deleteMany().catch(() => {});
   await prisma.review.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.orderItem.deleteMany();

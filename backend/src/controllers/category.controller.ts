@@ -28,6 +28,7 @@ export const getCategories = async (req: Request, res: Response): Promise<void> 
       }
     });
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: { categories }
@@ -61,6 +62,7 @@ export const getCategoryBySlug = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: { category }

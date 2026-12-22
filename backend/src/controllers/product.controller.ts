@@ -153,6 +153,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
       images: Array.isArray(p.images) ? p.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     }));
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {
@@ -239,6 +240,7 @@ export const getProductBySlug = async (req: Request, res: Response): Promise<voi
       }))
     };
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: { product: formattedProduct }
