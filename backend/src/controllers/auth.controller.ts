@@ -9,6 +9,7 @@ import { mergeGuestWishlist } from './wishlist.controller.js';
 import { isValidEmail, isValidPassword, isValidPhone, isNonEmptyString } from '../validators/index.js';
 import { getJwtSecret, IS_PRODUCTION } from '../config/env.js';
 import {
+  isEmailDeliveryConfigured,
   normalizePhoneDigits,
   sendVerificationEmail,
   sendVerificationSms,
@@ -686,10 +687,11 @@ export const forgotPasswordSendCode = async (req: Request, res: Response): Promi
       return;
     }
 
-    if (IS_PRODUCTION && !(process.env.RESEND_API_KEY || '').trim()) {
+    if (IS_PRODUCTION && !isEmailDeliveryConfigured()) {
       res.status(503).json({
         success: false,
-        message: 'Email delivery service is not configured on the server (missing RESEND_API_KEY).',
+        message:
+          'Email service not configured on Render yet. Add SMTP_USER & SMTP_PASS (Gmail App Password), BREVO_API_KEY, or RESEND_API_KEY in Render Environment.',
       });
       return;
     }

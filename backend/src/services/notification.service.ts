@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { IS_PRODUCTION } from '../config/env.js';
 
 export interface DeliveryResult {
@@ -29,8 +30,31 @@ function formatE164Phone(phone: string): string {
 }
 
 /**
- * Sends a 6-digit verification OTP to a user's email address via Resend API
- * when RESEND_API_KEY is configured. In development without keys, logs OTP to server console.
+ * Returns true if at least one email provider (SMTP/Gmail, Brevo, or Resend) is configured.
+ */
+export function isEmailDeliveryConfigured(): boolean {
+  const hasSmtp = Boolean((process.env.SMTP_USER || '').trim() && (process.env.SMTP_PASS || '').trim());
+  const hasBrevo = Boolean((process.env.BREVO_API_KEY || '').trim());
+  const hasResend = Boolean((process.env.RESEND_API_KEY || '').trim());
+  return hasSmtp || hasBrevo || hasResend;
+}
+
+/**
+ * Returns true if at least one SMS provider (Twilio or Fast2SMS) is configured.
+ */
+export function isSmsDeliveryConfigured(): boolean {
+  const hasTwilio = Boolean(
+    (process.env.TWILIO_ACCOUNT_SID || '').trim() &&
+      (process.env.TWILIO_AUTH_TOKEN || '').trim() &&
+      (process.env.TWILIO_FROM_NUMBER || '').trim()
+  );
+  const hasFast2Sms = Boolean((process.env.FAST2SMS_API_KEY || '').trim());
+  return hasTwilio || hasFast2Sms;
+}
+
+/**
+ * Sends a 6-digit verification OTP to a user's email address via SMTP/Gmail, Brevo, or Resend.
+ * In development without keys, logs OTP to server console.
  */
 export async function sendVerificationEmail(
   toEmail: string,
@@ -38,20 +62,16 @@ export async function sendVerificationEmail(
   code: string,
   purpose: 'PASSWORD_RESET' | 'VERIFY_EMAIL'
 ): Promise<DeliveryResult> {
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10) || 465;
+  const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
   const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
-  const emailFrom = (process.env.EMAIL_FROM || 'Akshar Mandir <onboarding@resend.dev>').trim();
-
-  if (!resendApiKey) {
-    if (!IS_PRODUCTION) {
-      console.info(`[DEV EMAIL OTP] To: ${toEmail} | Purpose: ${purpose} | Code: ${code}`);
-      return { delivered: true, mode: 'dev' };
-    }
-    return {
-      delivered: false,
-      mode: 'email',
-      reason: 'Email delivery service is not configured on the server (missing RESEND_API_KEY).',
-    };
-  }
+  const emailFrom = (
+    process.env.EMAIL_FROM ||
+    (smtpUser ? `Akshar Mandir <${smtpUser}>` : 'Akshar Mandir <onboarding@resend.dev>')
+  ).trim();
 
   const subject =
     purpose === 'PASSWORD_RESET'
@@ -72,38 +92,117 @@ export async function sendVerificationEmail(
     </div>
   `;
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+  // 1. SMTP / Gmail App Password via Nodemailer (works for any recipient email)
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+
+      await transporter.sendMail({
         from: emailFrom,
-        to: [toEmail],
+        to: toEmail,
         subject,
         html,
-      }),
-    });
+      });
 
-    if (!res.ok) {
-      const errData: any = await res.json().catch(() => null);
+      return { delivered: true, mode: 'email' };
+    } catch (err: any) {
       return {
         delivered: false,
         mode: 'email',
-        reason: errData?.message || 'Failed to send verification email.',
+        reason: err?.message || 'Failed to send verification email via SMTP.',
       };
     }
-
-    return { delivered: true, mode: 'email' };
-  } catch (err: any) {
-    return {
-      delivered: false,
-      mode: 'email',
-      reason: err?.message || 'Failed to contact email provider.',
-    };
   }
+
+  // 2. Brevo API
+  if (brevoApiKey) {
+    try {
+      const senderEmail = (process.env.EMAIL_FROM || 'vadgamadipak9696@gmail.com')
+        .replace(/.*<([^>]+)>.*/, '$1')
+        .trim();
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoApiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: 'Akshar Mandir', email: senderEmail },
+          to: [{ email: toEmail, name: recipientName || 'Customer' }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+      if (!res.ok) {
+        const errData: any = await res.json().catch(() => null);
+        return {
+          delivered: false,
+          mode: 'email',
+          reason: errData?.message || 'Failed to send verification email via Brevo.',
+        };
+      }
+      return { delivered: true, mode: 'email' };
+    } catch (err: any) {
+      return {
+        delivered: false,
+        mode: 'email',
+        reason: err?.message || 'Failed to contact Brevo email provider.',
+      };
+    }
+  }
+
+  // 3. Resend API
+  if (resendApiKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: emailFrom,
+          to: [toEmail],
+          subject,
+          html,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData: any = await res.json().catch(() => null);
+        return {
+          delivered: false,
+          mode: 'email',
+          reason: errData?.message || 'Failed to send verification email.',
+        };
+      }
+
+      return { delivered: true, mode: 'email' };
+    } catch (err: any) {
+      return {
+        delivered: false,
+        mode: 'email',
+        reason: err?.message || 'Failed to contact email provider.',
+      };
+    }
+  }
+
+  if (!IS_PRODUCTION) {
+    console.info(`[DEV EMAIL OTP] To: ${toEmail} | Purpose: ${purpose} | Code: ${code}`);
+    return { delivered: true, mode: 'dev' };
+  }
+
+  return {
+    delivered: false,
+    mode: 'email',
+    reason:
+      'Email service not configured on Render yet. Add SMTP_USER & SMTP_PASS (Gmail App Password), BREVO_API_KEY, or RESEND_API_KEY in Render Environment.',
+  };
 }
 
 /**
@@ -212,6 +311,6 @@ export async function sendVerificationSms(
   return {
     delivered: false,
     mode: 'sms',
-    reason: 'SMS gateway is not configured on the server (missing TWILIO_* or FAST2SMS_API_KEY).',
+    reason: 'SMS gateway is not configured on the server (add TWILIO_* or FAST2SMS_API_KEY in Render Environment).',
   };
 }

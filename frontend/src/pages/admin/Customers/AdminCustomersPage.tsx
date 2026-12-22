@@ -47,6 +47,7 @@ export const AdminCustomersPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER');
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [showModalPassword, setShowModalPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -112,6 +113,7 @@ export const AdminCustomersPage: React.FC = () => {
     setPassword('');
     setShowModalPassword(false);
     setRole(c.role || 'CUSTOMER');
+    setIsPhoneVerified(Boolean(c.isPhoneVerified));
     setIsEditModalOpen(true);
   };
 
@@ -158,6 +160,7 @@ export const AdminCustomersPage: React.FC = () => {
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim() || null,
+        isPhoneVerified: phone.trim() ? isPhoneVerified : false,
         role,
       };
       if (password && password.trim() !== '') {
@@ -665,6 +668,17 @@ export const AdminCustomersPage: React.FC = () => {
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbf9f8] border border-[#eae5e2] focus:outline-hidden"
                   />
+                  {phone.trim() && (
+                    <label className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-semibold text-gray-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isPhoneVerified}
+                        onChange={(e) => setIsPhoneVerified(e.target.checked)}
+                        className="rounded border-gray-300 text-[#570000] focus:ring-[#570000]"
+                      />
+                      <span>Mobile Verified (allows SMS reset OTP)</span>
+                    </label>
+                  )}
                 </div>
               </div>
 
