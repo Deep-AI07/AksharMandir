@@ -47,12 +47,50 @@ export const Header: React.FC = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const categoriesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (searchOpen && searchInputRef.current) {
       searchInputRef.current.focus();
     }
   }, [searchOpen]);
+
+  // Close menus when clicking outside or pressing Escape
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserMenuOpen(false);
+      }
+      if (categoriesRef.current && !categoriesRef.current.contains(target)) {
+        setCategoriesDropdownOpen(false);
+      }
+      if (headerRef.current && !headerRef.current.contains(target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setUserMenuOpen(false);
+        setCategoriesDropdownOpen(false);
+        setMobileMenuOpen(false);
+        setSearchOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   // Close menus when route changes
   useEffect(() => {
@@ -93,7 +131,7 @@ export const Header: React.FC = () => {
     }`;
 
   return (
-    <header id="main-header" className="sticky top-0 z-40 bg-[#fbf9f8]/95 backdrop-blur-md border-b border-[#eae5e2] transition-all">
+    <header ref={headerRef} id="main-header" className="sticky top-0 z-40 bg-[#fbf9f8]/95 backdrop-blur-md border-b border-[#eae5e2] transition-all">
       {/* Announcement Bar */}
       <div className="bg-[#570000] text-[#fdcc87] text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium tracking-wide flex items-center justify-center gap-2">
         <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -144,7 +182,7 @@ export const Header: React.FC = () => {
             </Link>
 
             {/* Categories Dropdown */}
-            <div className="relative group">
+            <div ref={categoriesRef} className="relative group">
               <button
                 id="header-categories-dropdown-btn"
                 onClick={() => setCategoriesDropdownOpen(!categoriesDropdownOpen)}
@@ -331,7 +369,7 @@ export const Header: React.FC = () => {
             </Link>
 
             {/* User Account / Profile Menu */}
-            <div className="relative">
+            <div ref={userMenuRef} className="relative">
               <button
                 id="header-user-btn"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
@@ -367,6 +405,7 @@ export const Header: React.FC = () => {
 
                       <Link
                         to="/account"
+                        onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2 px-4 py-2 text-xs text-[#1f1c1b] hover:bg-[#f6f3f2]"
                       >
                         <User className="w-4 h-4 text-[#7b581e]" />
@@ -375,6 +414,7 @@ export const Header: React.FC = () => {
 
                       <Link
                         to="/account/orders"
+                        onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2 px-4 py-2 text-xs text-[#1f1c1b] hover:bg-[#f6f3f2]"
                       >
                         <Package className="w-4 h-4 text-[#7b581e]" />
@@ -384,6 +424,7 @@ export const Header: React.FC = () => {
                       {isAdmin && (
                         <Link
                           to="/admin"
+                          onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#570000] hover:bg-[#570000]/5 border-t border-[#eae5e2]"
                         >
                           <Layers className="w-4 h-4" />
@@ -392,7 +433,10 @@ export const Header: React.FC = () => {
                       )}
 
                       <button
-                        onClick={logout}
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          logout();
+                        }}
                         className="w-full flex items-center gap-2 px-4 py-2 text-xs text-red-600 hover:bg-red-50 border-t border-[#eae5e2] text-left"
                       >
                         <LogOut className="w-4 h-4" />
@@ -404,12 +448,14 @@ export const Header: React.FC = () => {
                       <div className="p-3 space-y-2">
                         <Link
                           to="/login"
+                          onClick={() => setUserMenuOpen(false)}
                           className="block w-full py-2 text-center text-xs font-bold rounded-xl bg-[#570000] text-white shadow-xs hover:bg-[#800000]"
                         >
                           Customer Sign In
                         </Link>
                         <Link
                           to="/register"
+                          onClick={() => setUserMenuOpen(false)}
                           className="block w-full py-2 text-center text-xs font-bold rounded-xl border border-[#eae5e2] text-[#1f1c1b] hover:bg-[#f6f3f2]"
                         >
                           Create Account
@@ -418,6 +464,7 @@ export const Header: React.FC = () => {
                       <div className="border-t border-[#eae5e2] px-3 pt-2">
                         <Link
                           to="/admin/login"
+                          onClick={() => setUserMenuOpen(false)}
                           className="text-[11px] text-[#7b581e] font-semibold hover:underline block py-1 text-center"
                         >
                           Admin Access Portal →
@@ -434,8 +481,14 @@ export const Header: React.FC = () => {
 
       {/* Global Search Overlay */}
       {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-20 px-4">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-[#eae5e2] overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div
+          onClick={() => setSearchOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-20 px-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-[#eae5e2] overflow-hidden animate-in fade-in zoom-in duration-200"
+          >
             <form onSubmit={handleSearchSubmit} className="p-4 flex items-center gap-3 border-b border-[#eae5e2]">
               <Search className="w-5 h-5 text-[#7b581e]" />
               <input
