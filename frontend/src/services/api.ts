@@ -266,7 +266,7 @@ export const api = {
 
   // Admin Analytics & Customers
   admin: {
-    sync: (since = 0, wait = 15000, signal?: AbortSignal) =>
+    sync: (since = 0, wait = 9000, signal?: AbortSignal) =>
       request<any>(`/admin/sync?since=${since}&wait=${wait}`, { signal }),
     getDashboard: () => request<any>('/admin/dashboard'),
     getReports: (period = 'monthly') => request<any>(`/admin/reports?period=${period}`),

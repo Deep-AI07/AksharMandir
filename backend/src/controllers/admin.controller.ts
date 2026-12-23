@@ -517,7 +517,8 @@ export const deleteAdminCustomer = async (req: Request, res: Response): Promise<
 // GET /api/admin/sync - Long-poll live updates for Admin portal (zero DB load while waiting)
 export const syncAdminEvents = async (req: Request, res: Response): Promise<void> => {
   const since = Math.max(0, parseInt(String(req.query.since || '0'), 10) || 0);
-  const timeoutMs = req.query.wait === '0' ? 0 : 15000;
+  const requestedWait = parseInt(String(req.query.wait ?? '9000'), 10);
+  const timeoutMs = Number.isNaN(requestedWait) ? 9000 : Math.min(12000, Math.max(0, requestedWait));
 
   if (timeoutMs === 0) {
     const snap = realtimeService.getSnapshot(ADMIN_TOPICS);

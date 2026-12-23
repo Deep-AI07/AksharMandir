@@ -161,7 +161,7 @@ class AdminSyncHub {
       this.abortController = ac;
 
       try {
-        const waitMs = this.currentVersion === 0 ? 0 : 15000;
+        const waitMs = this.currentVersion === 0 ? 0 : 9000;
         const res = await api.admin.sync(this.currentVersion, waitMs, ac.signal);
 
         if (!this.isRunning || this.listeners.size === 0) break;

@@ -175,7 +175,8 @@ export const getBootstrapData = async (_req: Request, res: Response): Promise<vo
 // GET /api/content/sync - Public: Lightweight change version check / wait for storefront updates
 export const syncPublicEvents = async (req: Request, res: Response): Promise<void> => {
   const since = Math.max(0, parseInt(String(req.query.since || '0'), 10) || 0);
-  const timeoutMs = req.query.wait === '0' ? 0 : 12000;
+  const requestedWait = parseInt(String(req.query.wait ?? '9000'), 10);
+  const timeoutMs = Number.isNaN(requestedWait) ? 9000 : Math.min(12000, Math.max(0, requestedWait));
 
   if (timeoutMs === 0) {
     res.setHeader('Cache-Control', 'no-store');
