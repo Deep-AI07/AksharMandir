@@ -108,6 +108,17 @@ export interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+const readCachedJson = <T,>(key: string, fallback: T): T => {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return fallback;
+    const parsed = JSON.parse(saved);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Auth state
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('akshar_auth_token'));
@@ -116,9 +127,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : null;
   });
 
-  // Data states
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  // Data states (hydrated from localStorage cache to prevent flash of old defaults on refresh)
+  const [categories, setCategories] = useState<Category[]>(() =>
+    readCachedJson<Category[]>('akshar_categories_cache', INITIAL_CATEGORIES)
+  );
+  const [products, setProducts] = useState<Product[]>(() =>
+    readCachedJson<Product[]>('akshar_products_cache', INITIAL_PRODUCTS)
+  );
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -131,7 +146,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
-  const [websiteContent, setWebsiteContent] = useState<Record<string, string>>({});
+  const [websiteContent, setWebsiteContent] = useState<Record<string, string>>(() =>
+    readCachedJson<Record<string, string>>('akshar_website_content', {})
+  );
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(() => {
     const saved = localStorage.getItem('akshar_brand_config');
     if (!saved) return DEFAULT_BRAND_CONFIG;
@@ -168,6 +185,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const res = await api.categories.getAll();
       if (res.success && res.data.categories) {
         setCategories(res.data.categories);
+        try {
+          localStorage.setItem('akshar_categories_cache', JSON.stringify(res.data.categories));
+        } catch {
+          // Ignore storage quota errors
+        }
       }
     } catch (err) {
       console.warn('Could not fetch categories from server, retrying...', err);
@@ -208,6 +230,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const res = await api.products.getAll(params);
       if (res.success && res.data.products) {
         setProducts(res.data.products);
+        if (!params || Object.keys(params).length === 0) {
+          try {
+            localStorage.setItem('akshar_products_cache', JSON.stringify(res.data.products));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
       }
     } catch (err) {
       console.warn('Could not fetch products from server:', err);
@@ -289,6 +318,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (res.success && res.data) {
         if (res.data.content && typeof res.data.content === 'object') {
           setWebsiteContent(res.data.content);
+          try {
+            localStorage.setItem('akshar_website_content', JSON.stringify(res.data.content));
+          } catch {
+            // Ignore storage quota errors
+          }
         }
         const serverBrand = res.data.settings?.BRAND_CONFIG;
         const storeInfo = res.data.settings?.STORE_INFO;

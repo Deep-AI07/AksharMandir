@@ -68,11 +68,19 @@ export const CheckoutPage: React.FC = () => {
     upiId: string;
     qrImageUrl: string;
     merchantName: string;
-  }>({
-    enableOnlineUpiQr: false,
-    upiId: 'aksharmandir@icici',
-    qrImageUrl: '',
-    merchantName: 'Akshar Mandir',
+  }>(() => {
+    try {
+      const saved = localStorage.getItem('akshar_payment_config');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore parse errors
+    }
+    return {
+      enableOnlineUpiQr: false,
+      upiId: 'aksharmandir@icici',
+      qrImageUrl: '',
+      merchantName: 'Akshar Mandir',
+    };
   });
 
   useEffect(() => {
@@ -81,12 +89,18 @@ export const CheckoutPage: React.FC = () => {
       .then((res) => {
         if (res.success && res.data) {
           const onlineEnabled = Boolean(res.data.enableOnlineUpiQr);
-          setPaymentConfig({
+          const next = {
             enableOnlineUpiQr: onlineEnabled,
             upiId: res.data.upiId || 'aksharmandir@icici',
             qrImageUrl: res.data.qrImageUrl || '',
             merchantName: res.data.merchantName || 'Akshar Mandir',
-          });
+          };
+          setPaymentConfig(next);
+          try {
+            localStorage.setItem('akshar_payment_config', JSON.stringify(next));
+          } catch {
+            // Ignore storage errors
+          }
           if (!onlineEnabled) {
             setPaymentMethod('COD');
           }

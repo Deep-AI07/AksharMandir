@@ -98,12 +98,23 @@ export const AdminPaymentsPage: React.FC = () => {
 
     try {
       setSavingConfig(true);
-      const res = await api.payments.updateConfig({
+      const payload = {
         enableOnlineUpiQr,
         upiId: upiId.trim(),
         qrImageUrl: qrImageUrl.trim(),
         merchantName: merchantName.trim(),
-      });
+      };
+      const res = await api.payments.updateConfig(payload);
+      try {
+        localStorage.setItem('akshar_payment_config', JSON.stringify({
+          enableOnlineUpiQr: payload.enableOnlineUpiQr,
+          upiId: payload.upiId || 'aksharmandir@icici',
+          qrImageUrl: payload.qrImageUrl || '',
+          merchantName: payload.merchantName || 'Akshar Mandir',
+        }));
+      } catch {
+        // Ignore storage errors
+      }
       showToast(res.message || 'Payment settings saved.', 'success');
     } catch (err: any) {
       showToast(err.message || 'Failed to save payment settings.', 'error');
