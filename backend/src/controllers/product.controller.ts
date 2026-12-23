@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../config/prisma.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 const slugify = (text: string) => {
   return text
@@ -46,6 +47,44 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
     const pageNumber = Math.max(1, parseInt(page as string, 10) || 1);
     const pageSize = Math.max(1, parseInt(limit as string, 10) || 20);
     const skip = (pageNumber - 1) * pageSize;
+
+    const isDefaultPublicList =
+      includeAllStatus !== 'true' &&
+      !search &&
+      !category &&
+      !material &&
+      !mounting &&
+      !finish &&
+      !minPrice &&
+      !maxPrice &&
+      inStock !== 'true' &&
+      isFeatured !== 'true' &&
+      isBestseller !== 'true' &&
+      isNew !== 'true' &&
+      sortBy === 'featured' &&
+      pageNumber === 1 &&
+      pageSize >= 20;
+
+    if (isDefaultPublicList) {
+      const cached = realtimeService.getCached<any[]>('public:products:default');
+      if (cached) {
+        const sliced = cached.slice(0, pageSize);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          success: true,
+          data: {
+            products: sliced,
+            pagination: {
+              total: cached.length,
+              page: 1,
+              limit: pageSize,
+              totalPages: Math.ceil(cached.length / pageSize),
+            },
+          },
+        });
+        return;
+      }
+    }
 
     const where: any = {};
 
@@ -383,6 +422,8 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
       images: Array.isArray(product.images) ? product.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     };
 
+    realtimeService.notifyChange('products', 'categories', 'dashboard');
+
     res.status(201).json({
       success: true,
       message: 'Product created successfully.',
@@ -539,6 +580,8 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
       images: Array.isArray(updated.images) ? updated.images.map((img: any) => typeof img === 'string' ? img : img.url) : [],
     };
 
+    realtimeService.notifyChange('products', 'categories', 'dashboard');
+
     res.json({
       success: true,
       message: 'Product updated successfully.',
@@ -564,6 +607,8 @@ export const updateProductStatus = async (req: Request, res: Response): Promise<
       where: { id },
       data: { status }
     });
+
+    realtimeService.notifyChange('products', 'dashboard');
 
     res.json({
       success: true,
@@ -592,6 +637,8 @@ export const updateProductStock = async (req: Request, res: Response): Promise<v
       data: { stockQuantity: qty }
     });
 
+    realtimeService.notifyChange('products', 'dashboard');
+
     res.json({
       success: true,
       message: `Stock updated to ${qty}.`,
@@ -615,6 +662,7 @@ export const deleteProduct = async (req: Request, res: Response): Promise<void> 
         where: { id },
         data: { status: 'INACTIVE' }
       });
+      realtimeService.notifyChange('products', 'categories', 'dashboard');
       res.json({
         success: true,
         message: 'Product has order history. It has been set to INACTIVE to preserve audit records.'
@@ -623,6 +671,8 @@ export const deleteProduct = async (req: Request, res: Response): Promise<void> 
     }
 
     await prisma.product.delete({ where: { id } });
+
+    realtimeService.notifyChange('products', 'categories', 'dashboard');
 
     res.json({
       success: true,

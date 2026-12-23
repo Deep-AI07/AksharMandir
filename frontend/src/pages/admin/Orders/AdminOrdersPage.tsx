@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { InvoiceModal } from '../../../components/common/InvoiceModal';
 import { printInvoice, downloadInvoicePdf } from '../../../utils/invoiceUtils';
 import { Order } from '../../../types';
@@ -32,9 +33,9 @@ export const AdminOrdersPage: React.FC = () => {
   const [deliveryFilter, setDeliveryFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('All');
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.orders.getAdminOrders({
         status: statusFilter !== 'All' ? statusFilter : undefined,
         deliveryStatus: deliveryFilter !== 'All' ? deliveryFilter : undefined,
@@ -45,15 +46,17 @@ export const AdminOrdersPage: React.FC = () => {
         setOrders(res.data.orders);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching orders.', 'error');
+      if (!silent) showToast(err.message || 'Error fetching orders.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [statusFilter, deliveryFilter, paymentFilter, searchQuery, showToast]);
 
   useEffect(() => {
-    fetchOrders();
+    fetchOrders(false);
   }, [statusFilter, deliveryFilter, paymentFilter]);
+
+  useAdminAutoRefresh(['orders', 'payments', 'dashboard'], () => fetchOrders(true));
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

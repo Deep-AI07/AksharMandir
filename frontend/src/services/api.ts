@@ -227,6 +227,9 @@ export const api = {
   // Content & Settings
   content: {
     getPublic: () => request<any>('/content/public'),
+    bootstrap: () => request<any>('/content/bootstrap'),
+    sync: (since = 0, wait = 0, signal?: AbortSignal) =>
+      request<any>(`/content/sync?since=${since}&wait=${wait}`, { signal }),
     getAdminContent: () => request<any>('/content/admin'),
     upsertContent: (sectionKey: string, title: string, subtitle?: string) =>
       request<any>('/content/admin/upsert', {
@@ -263,6 +266,8 @@ export const api = {
 
   // Admin Analytics & Customers
   admin: {
+    sync: (since = 0, wait = 15000, signal?: AbortSignal) =>
+      request<any>(`/admin/sync?since=${since}&wait=${wait}`, { signal }),
     getDashboard: () => request<any>('/admin/dashboard'),
     getReports: (period = 'monthly') => request<any>(`/admin/reports?period=${period}`),
     getCustomers: (params: Record<string, any> = {}) => {

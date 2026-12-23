@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { useAdminSyncStatus } from '../../hooks/useRealtimeSync';
 import { 
   LayoutDashboard, 
   Package, 
@@ -29,6 +30,7 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { status: syncStatus } = useAdminSyncStatus();
 
   // Exact 12 E-Commerce Admin Navigation Sections (No manufacturing / ERP)
   const navItems = [
@@ -156,8 +158,20 @@ export const AdminLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-gray-500 hidden md:inline">
-              DB: SQLite Local (Prisma)
+            <span
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                syncStatus === 'connected'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              }`}
+              title="Automatically refreshes admin screens whenever users register, place orders, or update records."
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  syncStatus === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-ping'
+                }`}
+              />
+              {syncStatus === 'connected' ? 'Live Auto-Sync On' : 'Reconnecting...'}
             </span>
             <Link
               to="/"

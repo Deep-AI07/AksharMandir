@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../config/prisma.js';
 import { isPositiveNumber, isNonNegativeNumber, isNonEmptyString } from '../validators/index.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 // POST /api/coupons/validate - Public: Validate coupon and calculate exact discount
 export const validateCoupon = async (req: Request, res: Response): Promise<void> => {
@@ -157,6 +158,8 @@ export const createCoupon = async (req: Request, res: Response): Promise<void> =
       }
     });
 
+    realtimeService.notifyChange('coupons');
+
     res.status(201).json({
       success: true,
       message: 'Coupon created successfully.',
@@ -211,6 +214,8 @@ export const updateCoupon = async (req: Request, res: Response): Promise<void> =
       }
     });
 
+    realtimeService.notifyChange('coupons');
+
     res.json({
       success: true,
       message: 'Coupon updated successfully.',
@@ -227,6 +232,8 @@ export const deleteCoupon = async (req: Request, res: Response): Promise<void> =
     const { id } = req.params;
 
     await prisma.coupon.delete({ where: { id } });
+
+    realtimeService.notifyChange('coupons');
 
     res.json({
       success: true,

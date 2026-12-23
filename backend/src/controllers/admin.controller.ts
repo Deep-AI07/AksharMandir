@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import prisma from '../config/prisma.js';
 import { isValidEmail, isValidPhone, isValidPassword, isNonEmptyString } from '../validators/index.js';
+import { realtimeService, ADMIN_TOPICS } from '../services/realtime.service.js';
 
 const safeParseJson = (data: any, fallback: any = {}) => {
   if (typeof data !== 'string') return data || fallback;
@@ -390,6 +391,8 @@ export const createAdminCustomer = async (req: Request, res: Response): Promise<
       }
     });
 
+    realtimeService.notifyChange('customers', 'dashboard');
+
     res.status(201).json({
       success: true,
       message: `Account "${newUser.name}" (${newUser.role}) created successfully!`,
@@ -469,6 +472,8 @@ export const updateAdminCustomer = async (req: Request, res: Response): Promise<
       }
     });
 
+    realtimeService.notifyChange('customers', 'dashboard');
+
     res.json({
       success: true,
       message: `Account "${updatedUser.name}" updated successfully (Role: ${updatedUser.role})!`,
@@ -498,11 +503,49 @@ export const deleteAdminCustomer = async (req: Request, res: Response): Promise<
 
     await prisma.user.delete({ where: { id } });
 
+    realtimeService.notifyChange('customers', 'dashboard');
+
     res.json({
       success: true,
       message: `Account "${targetUser.name}" (${targetUser.email}) removed successfully!`
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message || 'Failed to delete account.' });
+  }
+};
+
+// GET /api/admin/sync - Long-poll live updates for Admin portal (zero DB load while waiting)
+export const syncAdminEvents = async (req: Request, res: Response): Promise<void> => {
+  const since = Math.max(0, parseInt(String(req.query.since || '0'), 10) || 0);
+  const timeoutMs = req.query.wait === '0' ? 0 : 15000;
+
+  if (timeoutMs === 0) {
+    const snap = realtimeService.getSnapshot(ADMIN_TOPICS);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      success: true,
+      data: { ...snap, changedTopics: [] },
+    });
+    return;
+  }
+
+  const ac = new AbortController();
+  req.on('close', () => ac.abort());
+
+  try {
+    const result = await realtimeService.waitForChange(since, ADMIN_TOPICS, timeoutMs, ac.signal);
+    if (res.writableEnded) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch {
+    if (!res.writableEnded) {
+      res.json({
+        success: true,
+        data: { ...realtimeService.getSnapshot(ADMIN_TOPICS), changedTopics: [] },
+      });
+    }
   }
 };

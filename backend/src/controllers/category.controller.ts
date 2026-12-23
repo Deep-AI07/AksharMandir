@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../config/prisma.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 // Helper to generate a clean URL slug
 const slugify = (text: string) => {
@@ -15,8 +16,18 @@ const slugify = (text: string) => {
 export const getCategories = async (req: Request, res: Response): Promise<void> => {
   try {
     const { includeInactive } = req.query;
+    const isPublicOnly = includeInactive !== 'true';
 
-    const where = includeInactive === 'true' ? {} : { isActive: true };
+    if (isPublicOnly) {
+      const cached = realtimeService.getCached<any[]>('public:categories');
+      if (cached) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ success: true, data: { categories: cached } });
+        return;
+      }
+    }
+
+    const where = isPublicOnly ? { isActive: true } : {};
 
     const categories = await prisma.category.findMany({
       where,
@@ -27,6 +38,10 @@ export const getCategories = async (req: Request, res: Response): Promise<void> 
         }
       }
     });
+
+    if (isPublicOnly) {
+      realtimeService.setCached('public:categories', categories);
+    }
 
     res.setHeader('Cache-Control', 'no-store');
     res.json({
@@ -103,6 +118,8 @@ export const createCategory = async (req: Request, res: Response): Promise<void>
       }
     });
 
+    realtimeService.notifyChange('categories', 'products', 'dashboard');
+
     res.status(201).json({
       success: true,
       message: 'Category created successfully.',
@@ -149,6 +166,8 @@ export const updateCategory = async (req: Request, res: Response): Promise<void>
       }
     });
 
+    realtimeService.notifyChange('categories', 'products', 'dashboard');
+
     res.json({
       success: true,
       message: 'Category updated successfully.',
@@ -189,6 +208,8 @@ export const deleteCategory = async (req: Request, res: Response): Promise<void>
           data: { isActive: false }
         });
 
+        realtimeService.notifyChange('categories', 'products', 'dashboard');
+
         res.json({
           success: true,
           message: `Category has ${category._count.products} products attached. It has been deactivated safely to preserve product integrity.`
@@ -200,6 +221,8 @@ export const deleteCategory = async (req: Request, res: Response): Promise<void>
     await prisma.category.delete({
       where: { id }
     });
+
+    realtimeService.notifyChange('categories', 'products', 'dashboard');
 
     res.json({
       success: true,
@@ -228,6 +251,8 @@ export const reorderCategories = async (req: Request, res: Response): Promise<vo
         })
       )
     );
+
+    realtimeService.notifyChange('categories', 'products');
 
     res.json({
       success: true,

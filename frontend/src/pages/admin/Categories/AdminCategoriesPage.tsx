@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { getCategoryImageUrl, handleImageError } from '../../../utils/imageUtils';
 import { Category } from '../../../types';
 import { 
@@ -42,23 +43,25 @@ export const AdminCategoriesPage: React.FC = () => {
   // Image Upload
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  const fetchAllCategories = async () => {
+  const fetchAllCategories = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.categories.getAll(true); // includeInactive = true
       if (res.success && res.data.categories) {
         setCategories(res.data.categories);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching categories', 'error');
+      if (!silent) showToast(err.message || 'Error fetching categories', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    fetchAllCategories();
-  }, []);
+    fetchAllCategories(false);
+  }, [fetchAllCategories]);
+
+  useAdminAutoRefresh(['categories', 'products'], () => fetchAllCategories(true));
 
   const openAddModal = () => {
     setEditingCategory(null);

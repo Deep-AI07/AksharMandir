@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import {
   Search,
   CheckCircle2,
@@ -45,9 +46,9 @@ export const AdminPaymentsPage: React.FC = () => {
     }
   };
 
-  const fetchPayments = async () => {
+  const fetchPayments = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.payments.getAdminPayments({
         method: methodFilter !== 'All' ? methodFilter : undefined,
         status: statusFilter !== 'All' ? statusFilter : undefined,
@@ -57,19 +58,21 @@ export const AdminPaymentsPage: React.FC = () => {
         setPayments(res.data.payments);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error loading payments.', 'error');
+      if (!silent) showToast(err.message || 'Error loading payments.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [methodFilter, statusFilter, searchQuery, showToast]);
 
   useEffect(() => {
     fetchPaymentConfig();
   }, []);
 
   useEffect(() => {
-    fetchPayments();
+    fetchPayments(false);
   }, [methodFilter, statusFilter]);
+
+  useAdminAutoRefresh(['payments', 'orders', 'dashboard'], () => fetchPayments(true));
 
   const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;

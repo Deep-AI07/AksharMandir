@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { 
   BarChart3, 
   TrendingUp, 
@@ -19,23 +20,25 @@ export const AdminReportsPage: React.FC = () => {
   const [report, setReport] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchReport = async (selectedPeriod: string) => {
+  const fetchReport = useCallback(async (selectedPeriod: string, silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.admin.getReports(selectedPeriod);
       if (res.success && res.data) {
         setReport(res.data);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error loading sales report.', 'error');
+      if (!silent) showToast(err.message || 'Error loading sales report.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    fetchReport(period);
-  }, [period]);
+    fetchReport(period, false);
+  }, [period, fetchReport]);
+
+  useAdminAutoRefresh(['orders', 'payments', 'dashboard'], () => fetchReport(period, true));
 
   return (
     <div id="admin-reports-page" className="space-y-8">

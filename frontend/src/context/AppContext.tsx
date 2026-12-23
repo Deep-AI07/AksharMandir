@@ -13,6 +13,7 @@ import { BrandConfig, DEFAULT_BRAND_CONFIG, normalizeBrandConfig } from '../conf
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../data/products';
 import { DEFAULT_MANDIR_IMAGE } from '../utils/imageUtils';
 import { api } from '../services/api';
+import { useStorefrontAutoSync } from '../hooks/useRealtimeSync';
 
 interface AppliedCoupon {
   code: string;
@@ -162,6 +163,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     brandConfigRef.current = brandConfig;
   }, [brandConfig]);
+  const publicSyncVersionRef = React.useRef<number>(0);
 
   const showToast = useCallback((message: string, type: 'success' | 'info' | 'warning' | 'error' = 'info') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
@@ -311,53 +313,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [token]);
 
+  const applyPublicContentPayload = useCallback((data: any) => {
+    if (!data) return;
+    if (data.content && typeof data.content === 'object') {
+      setWebsiteContent(data.content);
+      try {
+        localStorage.setItem('akshar_website_content', JSON.stringify(data.content));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    const serverBrand = data.settings?.BRAND_CONFIG;
+    const storeInfo = data.settings?.STORE_INFO;
+    if (serverBrand && typeof serverBrand === 'object') {
+      const merged = normalizeBrandConfig(serverBrand);
+      setBrandConfig(merged);
+      localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
+    } else if (storeInfo && typeof storeInfo === 'object') {
+      const merged = normalizeBrandConfig({
+        ...(storeInfo.name ? { brandName: storeInfo.name } : {}),
+        ...(storeInfo.tagline ? { tagline: storeInfo.tagline } : {}),
+        ...(storeInfo.phone ? { phone: storeInfo.phone } : {}),
+        ...(storeInfo.secondaryPhone ? { secondaryPhone: storeInfo.secondaryPhone } : {}),
+        ...(storeInfo.email ? { email: storeInfo.email } : {}),
+        ...(storeInfo.address ? { address: storeInfo.address } : {}),
+      });
+      setBrandConfig(merged);
+      localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
+    }
+  }, []);
+
   // Fetch public website content & brand config
   const refreshPublicContent = useCallback(async () => {
     try {
       const res = await api.content.getPublic();
       if (res.success && res.data) {
-        if (res.data.content && typeof res.data.content === 'object') {
-          setWebsiteContent(res.data.content);
-          try {
-            localStorage.setItem('akshar_website_content', JSON.stringify(res.data.content));
-          } catch {
-            // Ignore storage quota errors
-          }
-        }
-        const serverBrand = res.data.settings?.BRAND_CONFIG;
-        const storeInfo = res.data.settings?.STORE_INFO;
-        if (serverBrand && typeof serverBrand === 'object') {
-          const merged = normalizeBrandConfig(serverBrand);
-          setBrandConfig(merged);
-          localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
-        } else if (storeInfo && typeof storeInfo === 'object') {
-          const merged = normalizeBrandConfig({
-            ...(storeInfo.name ? { brandName: storeInfo.name } : {}),
-            ...(storeInfo.tagline ? { tagline: storeInfo.tagline } : {}),
-            ...(storeInfo.phone ? { phone: storeInfo.phone } : {}),
-            ...(storeInfo.secondaryPhone ? { secondaryPhone: storeInfo.secondaryPhone } : {}),
-            ...(storeInfo.email ? { email: storeInfo.email } : {}),
-            ...(storeInfo.address ? { address: storeInfo.address } : {}),
-          });
-          setBrandConfig(merged);
-          localStorage.setItem('akshar_brand_config', JSON.stringify(merged));
-        }
+        applyPublicContentPayload(res.data);
       }
     } catch (err) {
       console.warn('Could not fetch public content:', err);
     }
-  }, []);
+  }, [applyPublicContentPayload]);
 
-  // Initial load
+  // Combined single-request bootstrap for fast initial storefront load & background auto-sync
+  const refreshBootstrap = useCallback(async () => {
+    try {
+      const res = await api.content.bootstrap();
+      if (res.success && res.data) {
+        applyPublicContentPayload(res.data);
+        if (Array.isArray(res.data.categories)) {
+          setCategories(res.data.categories);
+          try {
+            localStorage.setItem('akshar_categories_cache', JSON.stringify(res.data.categories));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+        if (Array.isArray(res.data.products)) {
+          setProducts(res.data.products);
+          try {
+            localStorage.setItem('akshar_products_cache', JSON.stringify(res.data.products));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+        if (res.data.sync?.version) {
+          publicSyncVersionRef.current = Number(res.data.sync.version);
+        }
+      }
+    } catch {
+      // Fallback to individual endpoints if needed
+      await Promise.allSettled([refreshPublicContent(), refreshCategories(), refreshProducts()]);
+    }
+  }, [applyPublicContentPayload, refreshPublicContent, refreshCategories, refreshProducts]);
+
+  // Initial load: single fast bootstrap call for catalog/categories/content
   useEffect(() => {
-    refreshPublicContent();
-    refreshCategories();
-    refreshProducts();
-    refreshCart();
-    refreshWishlist();
-  }, [refreshPublicContent, refreshCategories, refreshProducts, refreshCart, refreshWishlist]);
+    refreshBootstrap();
+  }, [refreshBootstrap]);
 
-  // When token changes, load user-specific data
+  // Auto-sync storefront catalog & store settings when admin publishes changes
+  useStorefrontAutoSync(publicSyncVersionRef, refreshBootstrap);
+
+  // When token changes (including initial mount), load cart, wishlist, and account data once
   useEffect(() => {
     if (token) {
       api.auth.getMe()
@@ -381,6 +419,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       refreshCustomRequests();
       refreshAddresses();
     } else {
+      refreshCart();
+      refreshWishlist();
       setOrders([]);
       setCustomRequests([]);
       setAddresses([]);

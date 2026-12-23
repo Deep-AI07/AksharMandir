@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { getPaymentConfig } from '../config/env.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 export async function getEffectivePaymentConfig() {
   const envCfg = getPaymentConfig();
@@ -123,6 +124,8 @@ export const updateAdminPaymentConfig = async (req: AuthRequest, res: Response):
         isPublic: true,
       },
     });
+
+    realtimeService.notifyChange('settings', 'payments');
 
     res.json({
       success: true,
@@ -333,6 +336,8 @@ export const updateAdminPaymentStatus = async (req: AuthRequest, res: Response):
 
       return payment;
     });
+
+    realtimeService.notifyChange('payments', 'orders', 'dashboard');
 
     res.json({
       success: true,

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { getProductImageUrl, handleImageError } from '../../../utils/imageUtils';
 import { AddCategoryModal } from '../../../components/common/AddCategoryModal';
 import { Product, Category } from '../../../types';
@@ -65,9 +66,9 @@ export const AdminProductsPage: React.FC = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
 
-  const fetchAdminProducts = async () => {
+  const fetchAdminProducts = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.products.getAll({
         includeAllStatus: true,
         limit: 100,
@@ -76,15 +77,17 @@ export const AdminProductsPage: React.FC = () => {
         setProducts(res.data.products);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching products', 'error');
+      if (!silent) showToast(err.message || 'Error fetching products', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    fetchAdminProducts();
-  }, []);
+    fetchAdminProducts(false);
+  }, [fetchAdminProducts]);
+
+  useAdminAutoRefresh(['products', 'categories', 'orders', 'reviews'], () => fetchAdminProducts(true));
 
   const openAddModal = () => {
     setEditingProduct(null);

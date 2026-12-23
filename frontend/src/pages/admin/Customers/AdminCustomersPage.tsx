@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { 
   Users, 
   Search, 
@@ -68,9 +69,10 @@ export const AdminCustomersPage: React.FC = () => {
     }
   };
 
-  const fetchCustomers = async () => {
+  const fetchCustomers = useCallback(async (silent: any = false) => {
+    const isSilent = silent === true;
     try {
-      setLoading(true);
+      if (!isSilent) setLoading(true);
       const res = await api.admin.getCustomers({ 
         search: searchQuery.trim() || undefined,
         role: roleFilter !== 'ALL' ? roleFilter : undefined
@@ -79,15 +81,17 @@ export const AdminCustomersPage: React.FC = () => {
         setCustomers(res.data.customers);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching customers.', 'error');
+      if (!isSilent) showToast(err.message || 'Error fetching customers.', 'error');
     } finally {
-      setLoading(false);
+      if (!isSilent) setLoading(false);
     }
-  };
+  }, [searchQuery, roleFilter, showToast]);
 
   useEffect(() => {
-    fetchCustomers();
+    fetchCustomers(false);
   }, [roleFilter]);
+
+  useAdminAutoRefresh(['customers', 'orders', 'dashboard'], () => fetchCustomers(true));
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isNonEmptyString } from '../validators/index.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 // POST /api/reviews - Customer: Submit product review
 export const createReview = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -70,6 +71,8 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
 
     // Omit private userEmail from public response
     const { userEmail: _, ...publicReview } = review;
+
+    realtimeService.notifyChange('reviews', 'products', 'dashboard');
 
     res.status(201).json({
       success: true,
@@ -150,6 +153,8 @@ export const updateReviewApproval = async (req: AuthRequest, res: Response): Pro
       data: { isApproved: Boolean(isApproved) }
     });
 
+    realtimeService.notifyChange('reviews', 'products');
+
     res.json({
       success: true,
       message: `Review has been ${isApproved ? 'approved' : 'hidden'}.`,
@@ -165,6 +170,8 @@ export const deleteReview = async (req: AuthRequest, res: Response): Promise<voi
   try {
     const { id } = req.params;
     await prisma.review.delete({ where: { id } });
+
+    realtimeService.notifyChange('reviews', 'products');
 
     res.json({
       success: true,

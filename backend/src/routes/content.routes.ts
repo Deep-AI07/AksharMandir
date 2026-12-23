@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import {
   getPublicContent,
+  getBootstrapData,
+  syncPublicEvents,
   getAdminContent,
   upsertContent,
   getAdminSettings,
@@ -12,6 +14,8 @@ const router = Router();
 
 // Public
 router.get('/public', getPublicContent);
+router.get('/bootstrap', getBootstrapData);
+router.get('/sync', syncPublicEvents);
 
 // Admin Content
 router.get('/admin', requireAdmin, getAdminContent);

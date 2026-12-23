@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../config/prisma.js';
 import { isValidEmail, isValidPhone, isNonEmptyString } from '../validators/index.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 // POST /api/contact - Public: Submit customer inquiry
 export const submitInquiry = async (req: Request, res: Response): Promise<void> => {
@@ -44,6 +45,8 @@ export const submitInquiry = async (req: Request, res: Response): Promise<void> 
       },
     });
 
+    realtimeService.notifyChange('inquiries', 'dashboard');
+
     res.status(201).json({
       success: true,
       message: 'Your inquiry has been received! Our mandir specialist will contact you within 24 hours.',
@@ -76,6 +79,7 @@ export const subscribeNewsletter = async (req: Request, res: Response): Promise<
           status: 'RESOLVED',
         },
       });
+      realtimeService.notifyChange('inquiries');
     }
 
     res.status(201).json({
@@ -125,6 +129,8 @@ export const updateAdminInquiryStatus = async (req: Request, res: Response): Pro
         adminNotes: adminNotes !== undefined ? String(adminNotes) : undefined,
       },
     });
+
+    realtimeService.notifyChange('inquiries', 'dashboard');
 
     res.json({ success: true, message: 'Inquiry updated.', data: { inquiry: updated } });
   } catch (error: any) {

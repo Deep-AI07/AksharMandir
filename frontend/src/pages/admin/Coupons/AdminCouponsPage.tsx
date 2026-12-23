@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { Coupon } from '../../../types';
 import { 
   Tag, 
@@ -36,23 +37,25 @@ export const AdminCouponsPage: React.FC = () => {
   const [isActive, setIsActive] = useState(true);
   const [expiresAt, setExpiresAt] = useState('2027-12-31');
 
-  const fetchCoupons = async () => {
+  const fetchCoupons = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.coupons.getAll();
       if (res.success && res.data.coupons) {
         setCoupons(res.data.coupons);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching coupons.', 'error');
+      if (!silent) showToast(err.message || 'Error fetching coupons.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
-    fetchCoupons();
-  }, []);
+    fetchCoupons(false);
+  }, [fetchCoupons]);
+
+  useAdminAutoRefresh(['coupons', 'orders'], () => fetchCoupons(true));
 
   const openAddModal = () => {
     setEditingCoupon(null);

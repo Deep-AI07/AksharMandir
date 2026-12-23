@@ -5,7 +5,8 @@ import {
   getAdminCustomers,
   createAdminCustomer,
   updateAdminCustomer,
-  deleteAdminCustomer
+  deleteAdminCustomer,
+  syncAdminEvents
 } from '../controllers/admin.controller.js';
 import { requireAdmin } from '../middleware/auth.js';
 
@@ -13,6 +14,7 @@ const router = Router();
 
 router.use(requireAdmin);
 
+router.get('/sync', syncAdminEvents);
 router.get('/dashboard', getDashboardStats);
 router.get('/reports', getSalesReports);
 router.get('/customers', getAdminCustomers);

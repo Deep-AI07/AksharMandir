@@ -155,6 +155,8 @@ export const HomePage: React.FC = () => {
               <img
                 src={getCategoryImageUrl(col)}
                 alt={col.name}
+                loading="lazy"
+                decoding="async"
                 onError={handleImageError}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
               />
@@ -216,6 +218,8 @@ export const HomePage: React.FC = () => {
                   <img
                     src={getProductImageUrl(p, 0)}
                     alt={p.title}
+                    loading="lazy"
+                    decoding="async"
                     onError={handleImageError}
                     onClick={() => navigate(`/product/${p.slug}`)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { 
   Star, 
   CheckCircle2, 
@@ -19,9 +20,9 @@ export const AdminReviewsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.reviews.getAdminReviews({
         isApproved: statusFilter === 'All' ? undefined : statusFilter === 'approved',
       });
@@ -29,15 +30,17 @@ export const AdminReviewsPage: React.FC = () => {
         setReviews(res.data.reviews);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching customer reviews.', 'error');
+      if (!silent) showToast(err.message || 'Error fetching customer reviews.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [statusFilter, showToast]);
 
   useEffect(() => {
-    fetchReviews();
+    fetchReviews(false);
   }, [statusFilter]);
+
+  useAdminAutoRefresh(['reviews', 'dashboard'], () => fetchReviews(true));
 
   const handleToggleApproval = async (rev: any) => {
     try {

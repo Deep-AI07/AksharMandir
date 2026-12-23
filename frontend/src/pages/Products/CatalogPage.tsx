@@ -277,6 +277,8 @@ export const CatalogPage: React.FC = () => {
               <img
                 src={getCategoryImageUrl(cat)}
                 alt={cat.name}
+                loading="lazy"
+                decoding="async"
                 onError={handleImageError}
                 className="w-5 h-5 rounded-md object-cover"
               />
@@ -339,6 +341,8 @@ export const CatalogPage: React.FC = () => {
                       <img
                         src={getCategoryImageUrl(cat)}
                         alt={cat.name}
+                        loading="lazy"
+                        decoding="async"
                         onError={handleImageError}
                         className="w-6 h-6 rounded-md object-cover border border-[#eae5e2]"
                       />
@@ -470,6 +474,8 @@ export const CatalogPage: React.FC = () => {
                         <img
                           src={getProductImageUrl(p, 0)}
                           alt={p.title}
+                          loading="lazy"
+                          decoding="async"
                           onError={handleImageError}
                           onClick={() => navigate(`/product/${p.slug}`)}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"

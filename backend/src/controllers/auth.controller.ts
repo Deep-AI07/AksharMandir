@@ -8,6 +8,7 @@ import { mergeGuestCart } from './cart.controller.js';
 import { mergeGuestWishlist } from './wishlist.controller.js';
 import { isValidEmail, isValidPassword, isValidPhone, isNonEmptyString } from '../validators/index.js';
 import { getJwtSecret, IS_PRODUCTION } from '../config/env.js';
+import { realtimeService } from '../services/realtime.service.js';
 import {
   isEmailDeliveryConfigured,
   sendVerificationEmail,
@@ -120,6 +121,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     }).catch(err => console.warn('Could not link past orders on register:', err));
 
     const token = generateToken(newUser);
+
+    realtimeService.notifyChange('customers', 'dashboard');
 
     res.status(201).json({
       success: true,
@@ -342,6 +345,8 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
         createdAt: true,
       }
     });
+
+    realtimeService.notifyChange('customers');
 
     res.json({
       success: true,

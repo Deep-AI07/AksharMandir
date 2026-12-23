@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { Request, Response } from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
@@ -42,6 +43,9 @@ app.set('trust proxy', 1);
 
 // Disable Express fingerprint header
 app.disable('x-powered-by');
+
+// 0. Compress API & static payloads (gzip) for fast storefront and admin delivery
+app.use(compression({ threshold: 512 }));
 
 // 1. Security Headers
 app.use(securityHeaders);
@@ -127,7 +131,7 @@ const candidateImageDirs = [
 ];
 for (const dir of candidateImageDirs) {
   if (fs.existsSync(dir)) {
-    app.use('/images', express.static(dir));
+    app.use('/images', express.static(dir, { maxAge: '7d', etag: true }));
     break;
   }
 }

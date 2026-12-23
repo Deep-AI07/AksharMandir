@@ -2,6 +2,7 @@ import { Response } from 'express';
 import prisma from '../config/prisma.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isValidPhone, isValidPincode, isPositiveNumber, isNonEmptyString, isNonNegativeNumber } from '../validators/index.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 const safeParseArray = (raw: string | null | undefined): string[] => {
   if (!raw) return [];
@@ -104,6 +105,8 @@ export const submitCustomOrder = async (req: AuthRequest, res: Response): Promis
         status: 'PENDING_REVIEW',
       }
     });
+
+    realtimeService.notifyChange('customOrders', 'dashboard');
 
     res.status(201).json({
       success: true,
@@ -247,6 +250,8 @@ export const updateCustomOrderQuote = async (req: AuthRequest, res: Response): P
         adminNotes: adminNotes !== undefined ? adminNotes : undefined,
       }
     });
+
+    realtimeService.notifyChange('customOrders', 'dashboard');
 
     res.json({
       success: true,

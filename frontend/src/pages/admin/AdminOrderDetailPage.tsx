@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
+import { useAdminAutoRefresh } from '../../hooks/useRealtimeSync';
 import { getProductImageUrl, handleImageError } from '../../utils/imageUtils';
 import { InvoiceModal } from '../../components/common/InvoiceModal';
 import { printInvoice, downloadInvoicePdf } from '../../utils/invoiceUtils';
@@ -42,10 +43,10 @@ export const AdminOrderDetailPage: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState<string>('PENDING');
   const [trackingNumber, setTrackingNumber] = useState<string>('');
 
-  const fetchOrderDetail = async () => {
+  const fetchOrderDetail = useCallback(async (silent = false) => {
     if (!id) return;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.orders.getById(id);
       if (res.success && res.data.order) {
         setOrder(res.data.order);
@@ -55,15 +56,17 @@ export const AdminOrderDetailPage: React.FC = () => {
         setTrackingNumber(res.data.order.trackingNumber || '');
       }
     } catch (err: any) {
-      showToast(err.message || 'Error loading order details.', 'error');
+      if (!silent) showToast(err.message || 'Error loading order details.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [id, showToast]);
 
   useEffect(() => {
-    fetchOrderDetail();
-  }, [id]);
+    fetchOrderDetail(false);
+  }, [fetchOrderDetail]);
+
+  useAdminAutoRefresh(['orders', 'payments'], () => fetchOrderDetail(true));
 
   const handleSaveStatus = async () => {
     if (!order) return;

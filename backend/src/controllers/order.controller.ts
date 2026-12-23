@@ -5,6 +5,7 @@ import { AuthRequest } from '../middleware/auth.js';
 import { isValidEmail, isValidPhone, isValidPincode, isNonEmptyString } from '../validators/index.js';
 import { getPaymentConfig } from '../config/env.js';
 import { getEffectivePaymentConfig, verifyRazorpaySignature } from './payment.controller.js';
+import { realtimeService } from '../services/realtime.service.js';
 
 // Safe JSON parser helper for address snapshots
 const safeParseJson = (data: any, fallback: any = {}) => {
@@ -306,6 +307,8 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       return newOrder;
     });
 
+    realtimeService.notifyChange('orders', 'payments', 'customers', 'products', 'dashboard');
+
     res.status(201).json({
       success: true,
       message: 'Sacred order placed successfully!',
@@ -558,6 +561,8 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
         });
       }
     }
+
+    realtimeService.notifyChange('orders', 'payments', 'dashboard');
 
     res.json({
       success: true,

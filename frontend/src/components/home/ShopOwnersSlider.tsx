@@ -93,6 +93,8 @@ export const ShopOwnersSlider: React.FC<ShopOwnersSliderProps> = ({
                   <img
                     src={isFallback ? '/images/default-avatar.svg' : rawImage}
                     alt={owner.name}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
                     onError={() => {
                       if (!isFallback) {
                         setFailedImages(prev => ({ ...prev, [rawImage]: true }));

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { 
   TrendingUp, 
   DollarSign, 
@@ -26,21 +27,28 @@ export const AdminDashboardPage: React.FC = () => {
   const [metrics, setMetrics] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  useEffect(() => {
-    setLoading(true);
-    api.admin.getDashboard()
-      .then(res => {
-        if (res.success && res.data) {
-          setMetrics(res.data);
-        }
-      })
-      .catch(err => {
-        console.error('Error fetching admin dashboard metrics:', err);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+  const fetchMetrics = useCallback(async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const res = await api.admin.getDashboard();
+      if (res.success && res.data) {
+        setMetrics(res.data);
+      }
+    } catch (err) {
+      console.error('Error fetching admin dashboard metrics:', err);
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchMetrics(false);
+  }, [fetchMetrics]);
+
+  useAdminAutoRefresh(
+    ['dashboard', 'orders', 'customers', 'products', 'customOrders', 'inquiries', 'payments', 'reviews'],
+    () => fetchMetrics(true)
+  );
 
   if (loading || !metrics) {
     return (

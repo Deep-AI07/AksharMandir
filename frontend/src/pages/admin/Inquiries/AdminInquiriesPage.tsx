@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { Mail, Phone, MessageSquare, CheckCircle2, Clock } from 'lucide-react';
 
 export const AdminInquiriesPage: React.FC = () => {
@@ -11,9 +12,9 @@ export const AdminInquiriesPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const fetchInquiries = async () => {
+  const fetchInquiries = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.contact.getAdminInquiries({
         type: typeFilter !== 'All' ? typeFilter : undefined,
         status: statusFilter !== 'All' ? statusFilter : undefined,
@@ -22,15 +23,17 @@ export const AdminInquiriesPage: React.FC = () => {
         setInquiries(res.data.inquiries);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error loading inquiries.', 'error');
+      if (!silent) showToast(err.message || 'Error loading inquiries.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [typeFilter, statusFilter, showToast]);
 
   useEffect(() => {
-    fetchInquiries();
+    fetchInquiries(false);
   }, [typeFilter, statusFilter]);
+
+  useAdminAutoRefresh(['inquiries', 'dashboard'], () => fetchInquiries(true));
 
   const handleStatusChange = async (id: string, status: string) => {
     try {

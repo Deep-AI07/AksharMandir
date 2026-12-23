@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../../services/api';
 import { useApp } from '../../../context/AppContext';
+import { useAdminAutoRefresh } from '../../../hooks/useRealtimeSync';
 import { CustomMandirRequest } from '../../../types';
 import { 
   Sparkles, 
@@ -35,9 +36,9 @@ export const AdminCustomOrdersPage: React.FC = () => {
   const [quoteStatus, setQuoteStatus] = useState('QUOTED');
   const [adminNotes, setAdminNotes] = useState('');
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.customOrders.getAdminRequests({
         status: statusFilter !== 'All' ? statusFilter : undefined,
         search: searchQuery.trim() || undefined,
@@ -46,15 +47,17 @@ export const AdminCustomOrdersPage: React.FC = () => {
         setRequests(res.data.customOrders);
       }
     } catch (err: any) {
-      showToast(err.message || 'Error fetching custom mandir requests.', 'error');
+      if (!silent) showToast(err.message || 'Error fetching custom mandir requests.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [statusFilter, searchQuery, showToast]);
 
   useEffect(() => {
-    fetchRequests();
+    fetchRequests(false);
   }, [statusFilter]);
+
+  useAdminAutoRefresh(['customOrders', 'dashboard'], () => fetchRequests(true));
 
   const openQuoteModal = (req: any) => {
     setSelectedRequest(req);
