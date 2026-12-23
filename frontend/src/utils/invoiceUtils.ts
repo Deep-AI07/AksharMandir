@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
 import { Order } from '../types';
 
 export const formatCurrency = (amount: number): string => {
@@ -433,6 +431,11 @@ export const downloadInvoicePdf = async (
     await new Promise(resolve => setTimeout(resolve, 350));
 
     const targetElement = (doc.querySelector('.invoice-box') as HTMLElement) || doc.body;
+
+    const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+      import('jspdf'),
+      import('html2canvas'),
+    ]);
 
     const canvas = await html2canvas(targetElement, {
       scale: 2,
