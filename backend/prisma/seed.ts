@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 const prisma = new PrismaClient();
 
@@ -38,20 +39,32 @@ async function main() {
 
   console.log('Cleared existing records.');
 
-  // 1. Create Admin & Customer Users
-  const adminPassword = await bcrypt.hash('Admin@123', 10);
-  const customerPassword = await bcrypt.hash('Customer@123', 10);
+  // 1. Create Admin & Customer Users (read from env or generate random one-time credentials)
+  const generatedAdminPass = process.env.SEED_ADMIN_PASSWORD
+    ? null
+    : crypto.randomBytes(16).toString('base64url');
+  const generatedCustomerPass = process.env.SEED_CUSTOMER_PASSWORD
+    ? null
+    : crypto.randomBytes(16).toString('base64url');
+
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@aksharmandir.com').trim().toLowerCase();
+  const adminPassword = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || generatedAdminPass!, 10);
+  const customerPassword = await bcrypt.hash(process.env.SEED_CUSTOMER_PASSWORD || generatedCustomerPass!, 10);
 
   const admin = await prisma.user.create({
     data: {
       name: 'Akshar Mandir Admin',
-      email: 'admin@aksharmandir.com',
+      email: adminEmail,
       passwordHash: adminPassword,
-      phone: '+91 98765 43210',
+      phone: '+91 9998954673',
       role: 'ADMIN',
-      avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=300&q=80',
+      avatarUrl: '/images/default-avatar.svg',
     },
   });
+
+  if (generatedAdminPass) {
+    console.log(`[Seed] Generated initial admin credentials for ${adminEmail}: ${generatedAdminPass}`);
+  }
 
   const customer = await prisma.user.create({
     data: {
@@ -60,21 +73,8 @@ async function main() {
       passwordHash: customerPassword,
       phone: '+91 98765 43210',
       role: 'CUSTOMER',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+      avatarUrl: '/images/default-avatar.svg',
       preferredDeity: 'Radha Krishna & Lord Shiva',
-    },
-  });
-
-  const customerDeepPassword = await bcrypt.hash('deep@123', 10);
-  await prisma.user.create({
-    data: {
-      name: 'Deep Devotee',
-      email: 'abc123@gmail.com',
-      passwordHash: customerDeepPassword,
-      phone: '+91 98765 43210',
-      role: 'CUSTOMER',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      preferredDeity: 'Shree Swaminarayan & Radha Krishna',
     },
   });
 

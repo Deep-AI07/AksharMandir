@@ -13,3 +13,4 @@ CREDENTIALS/
 *credential*
 *.txt
 !structure.txt
+.neon

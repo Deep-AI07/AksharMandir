@@ -1,6 +1,6 @@
 # 🛕 Akshar Mandir - Production Deployment Guide
 
-This guide provides end-to-end instructions for deploying the **Akshar Mandir Sanctum** full-stack e-commerce web application to production.
+This guide provides end-to-end instructions for deploying the **Akshar Mandir** full-stack e-commerce web application to production.
 
 ---
 
@@ -8,24 +8,27 @@ This guide provides end-to-end instructions for deploying the **Akshar Mandir Sa
 
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Motion.
   - Generates static assets in `frontend/dist/`.
-  - Configured with client-side SPA routing (`vercel.json` and `_redirects`).
+  - Configured with client-side SPA routing and `/api` + `/uploads` proxy rewrites in `frontend/vercel.json`.
 - **Backend**: Node.js, Express, TypeScript, Prisma ORM.
   - Compiles TypeScript to `backend/dist/`.
-  - Includes REST APIs (`/api/products`, `/api/orders`, `/api/auth`, `/api/cart`, `/api/coupons`, etc.).
-  - Can serve as an independent API or simultaneously serve the built frontend.
-- **Database**: Prisma ORM with SQLite (`backend/prisma/dev.db`) by default.
-  - Zero-configuration for single servers, VPS, or persistent volume containers.
-  - Fully compatible with PostgreSQL (Supabase, Neon, AWS RDS) for serverless deployments.
+  - Includes REST APIs (`/api/products`, `/api/orders`, `/api/auth`, `/api/cart`, `/api/coupons`, `/api/content`, etc.).
+- **Database**: Prisma ORM.
+  - **Production**: PostgreSQL (Neon serverless Postgres via `DATABASE_URL`). `backend/scripts/db-prepare.mjs` automatically switches the Prisma datasource to `postgresql`, pushes the schema, and seeds empty databases on startup.
+  - **Local Development**: SQLite (`file:./dev.db`, ignored by Git via `.gitignore`).
 
 ---
 
 ## 🚀 Deployment Options
 
-### Option 1: Vercel (Frontend) + Render / Railway (Backend) `[Recommended]`
+### Option 1: Vercel (Frontend) + Render (Backend) + Neon (PostgreSQL) `[Recommended]`
 
-This architecture separates the static frontend CDN from the backend API for maximum speed and scale.
+This architecture separates the static frontend CDN from the backend API and serverless PostgreSQL database for persistence and scale.
 
-#### Step 1: Deploy Backend (Render / Railway / Fly.io)
+#### Step 1: Provision PostgreSQL Database (Neon)
+1. Create a PostgreSQL database on [Neon](https://neon.tech).
+2. Copy the pooled PostgreSQL connection string (`postgresql://...`).
+
+#### Step 2: Deploy Backend (Render / Railway / Fly.io)
 1. Push this repository to GitHub or GitLab.
 2. In [Render.com](https://render.com) or [Railway.app](https://railway.app), create a new **Web Service** linked to your repository.
 3. Configure the service settings:
@@ -33,31 +36,31 @@ This architecture separates the static frontend CDN from the backend API for max
    - **Build Command**: `npm install && npm run build`
    - **Start Command**: `npm run start`
    - **Node Version**: `>= 18.x`
-4. Set the Environment Variables:
+4. Set the Environment Variables (never commit real values to Git):
    ```env
    NODE_ENV=production
    PORT=5000
-   JWT_SECRET=generate_a_secure_random_string_here_e.g_akshar_mandir_secret_key_2026
+   JWT_SECRET=<GENERATE_64_CHAR_RANDOM_HEX_SECRET>
    JWT_EXPIRES_IN=7d
-   DATABASE_URL="file:./dev.db"
+   DATABASE_URL=<YOUR_NEON_POSTGRES_CONNECTION_STRING>
    FRONTEND_URL=https://your-frontend-domain.vercel.app
+   ALLOWED_ORIGINS=https://your-frontend-domain.vercel.app
+   SEED_ADMIN_EMAIL=<YOUR_ADMIN_EMAIL>
+   SEED_ADMIN_PASSWORD=<STRONG_INITIAL_ADMIN_PASSWORD>
    ```
+   *(Generate a strong `JWT_SECRET` locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)*
 5. Deploy the backend service and copy its public URL (e.g., `https://akshar-mandir-api.onrender.com`).
 6. Test API health by visiting: `https://akshar-mandir-api.onrender.com/api/health`
 
-#### Step 2: Deploy Frontend (Vercel)
+#### Step 3: Deploy Frontend (Vercel)
 1. In [Vercel](https://vercel.com), click **Add New Project** and import the same repository.
 2. Set the Project Configuration:
    - **Root Directory**: `frontend`
    - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-3. Add Environment Variable:
-   ```env
-   VITE_API_URL=https://akshar-mandir-api.onrender.com/api
-   ```
-   *(Replace with your actual backend URL from Step 1)*
-4. Click **Deploy**. Vercel will build the frontend with full SPA routing support (`vercel.json`).
+3. Check `frontend/vercel.json` so `/api/(.*)` and `/uploads/(.*)` rewrite to your Render backend URL (or set `VITE_API_URL` if calling the backend directly).
+4. Click **Deploy**. Vercel will build the frontend with full SPA routing support.
 
 ---
 
@@ -73,7 +76,7 @@ The backend is pre-configured to automatically serve `frontend/dist` and handle 
    ```bash
    npm run start
    ```
-3. The server runs on `http://0.0.0.0:5000` (or the dynamic `$PORT` provided by your cloud host) serving both the frontend web app and the `/api` routes on the exact same domain. No CORS configuration is required.
+3. The server runs on `http://0.0.0.0:5000` (or the dynamic `$PORT` provided by your cloud host) serving both the frontend web app and the `/api` routes on the exact same domain.
 
 ---
 
@@ -84,76 +87,75 @@ The backend is pre-configured to automatically serve `frontend/dist` and handle 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `PORT` | No | `5000` | Port for the backend server |
-| `NODE_ENV` | Yes | `production` | Enables production optimizations, HSTS, and strict CORS/JWT checks |
+| `NODE_ENV` | Yes | `production` | Enables production security headers and strict CORS/JWT checks |
 | `JWT_SECRET` | Yes | - | Strong random secret (`>= 32` chars) for signing JWT tokens (server refuses to start in prod if missing) |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
-| `DATABASE_URL` | Yes | `file:./dev.db` | Prisma database connection string (use PostgreSQL on stateless/serverless hosts) |
+| `DATABASE_URL` | Yes | `file:./dev.db` | Prisma database connection string (`postgresql://...` in production) |
 | `FRONTEND_URL` | Yes | `http://localhost:3000` | Primary allowed CORS origin |
 | `ALLOWED_ORIGINS` | No | - | Comma-separated additional allowed CORS origins |
-| `PAYMENT_MODE` | No | `manual` | `razorpay` for live card/UPI/QR checkout, or `manual` for UPI/QR verification + COD |
-| `RAZORPAY_KEY_ID` | Cond. | - | Razorpay Key ID (required when `PAYMENT_MODE=razorpay`) |
-| `RAZORPAY_KEY_SECRET` | Cond. | - | Razorpay Key Secret for HMAC signature verification |
-| `STORE_UPI_ID` | No | - | Merchant UPI VPA used for manual UPI/QR payments |
+| `SEED_ADMIN_EMAIL` | No | `admin@aksharmandir.com` | Initial admin email used only when seeding an empty database |
+| `SEED_ADMIN_PASSWORD` | Rec. | Random generated | Initial admin password used when seeding an empty database (remove or rotate after first login) |
+| `BREVO_API_KEY` | Rec. | - | Brevo transactional email API key for password reset OTP emails |
+| `EMAIL_FROM` | Rec. | - | Verified sender email address in Brevo |
+| `EMAIL_FROM_NAME` | No | `Akshar Mandir` | Sender display name on transactional emails |
+| `CLOUDINARY_CLOUD_NAME` | Rec. | - | Cloudinary cloud name for persistent CDN uploads |
+| `CLOUDINARY_API_KEY` | Rec. | - | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Rec. | - | Cloudinary API secret |
+| `PAYMENT_MODE` | No | `manual` | `manual` for Cash on Delivery + toggleable UPI ID / QR verification |
+| `STORE_UPI_ID` | No | - | Merchant UPI VPA used when UPI/QR payment is enabled |
 | `STORE_NAME` | No | `Akshar Mandir` | Brand name for invoice headers |
-| `STORE_PHONE` | No | `+91 98765 43210` | Customer care phone |
-| `STORE_EMAIL` | No | `care@aksharmandir.com` | Customer care email |
+| `STORE_PHONE` | No | `+91 9998954673` | Customer care phone |
+| `STORE_EMAIL` | No | `vadgamadipak9696@gmail.com` | Customer care email |
 
 ### Frontend (`frontend/.env`)
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `VITE_API_URL` | No | `/api` (in prod) | Full URL to API (e.g. `https://api.yourdomain.com/api`). Leave empty if unified. |
+| `VITE_API_URL` | No | `/api` (via Vercel rewrite) | Full URL to API (e.g. `https://api.yourdomain.com/api`). Leave empty when using `vercel.json` proxy rewrites. |
 
 ---
 
 ## 🗄️ Database & Initial Data
 
-The application database has been cleaned of all sample/mock orders, fake carts, and dummy user requests.
+The application database is seeded with clean catalog & store defaults only when empty.
 
 ### Database Contents:
-- **8 Authentic Handcrafted Mandirs** with detailed specifications, wood types, finishes, dimensions, and high-resolution visuals.
-- **6 Mandir Categories**: Traditional Mandirs, Modern Mandirs, Home Mandirs, Temple Style Mandirs, Designer Mandirs, Compact Mandirs.
-- **Seeded Coupons**:
-  - `DIVINE10`: 10% off (up to ₹10,000) on orders above ₹10,000.
-  - `SHANTI5000`: Flat ₹5,000 off on orders above ₹40,000.
-- **Zero Mock Orders / Zero Fake Carts**: Pure real-time customer data only.
+- **Handcrafted Mandirs** with specifications, wood types, finishes, dimensions, and imagery.
+- **Categories & Store CMS Sections**: Categories, branding, Founder/Owner showcase, and initial store info.
+- **Zero Mock Orders / Zero Fake Carts**: Real-time customer data only.
 
-### Re-seeding / Initializing a Fresh Database:
-If deploying on a new server or PostgreSQL database:
+### Initializing a Fresh Database:
+If deploying on a new database:
 ```bash
-# Generate Prisma Client
+# Push schema and auto-seed if empty
+npm --prefix backend start
+```
+Or manually:
+```bash
 npm --prefix backend run prisma:generate
-
-# Push schema to database
 npm --prefix backend run prisma:push
-
-# Seed authentic products, categories, coupons, and master admin
-npm --prefix backend run prisma:seed
+SEED_ADMIN_PASSWORD="<STRONG_PASSWORD>" npm --prefix backend run prisma:seed
 ```
 
 ---
 
-## 🛡️ Default Master Admin Credentials
+## 🛡️ Administrator Account Security
 
-When the database is seeded, an administrator account is automatically prepared:
-
-- **Email**: `admin@aksharmandir.com`
-- **Password**: `Admin@123`
-- **Admin Portal URL**: `/admin/login`
-
-> **Security Advisory:** After initial deployment, log into the admin dashboard at `/admin/login` and update your master credentials or database password.
+- Never store real admin passwords in Git, `DEPLOYMENT.md`, or `.env.example`.
+- Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in your host's private Environment Variables panel only for initial empty-database bootstrap, or omit `SEED_ADMIN_PASSWORD` during a manual CLI seed to auto-generate a one-time random password.
+- Access the Admin Control Center at `/admin/login` and immediately rotate your password via the account security controls after first sign-in.
 
 ---
 
 ## 🧪 Post-Deployment Sanity Checklist
 
 1. [ ] **Health Endpoint**: Navigate to `https://<your-backend>/api/health` — should return `{"status":"healthy"}`.
-2. [ ] **Catalog Display**: Home page, `/collection`, and `/category/:slug` display all 8 handcrafted mandir products.
+2. [ ] **Catalog Display**: Home page, `/mandirs`, and `/category/:slug` display all handcrafted mandir products.
 3. [ ] **Live Cart & Wishlist**: Adding a product to cart updates badge counters instantly and persists across navigation.
-4. [ ] **Checkout Flow**: Real-time address submission, payment method selection, coupon verification (`DIVINE10`), and real order placement.
-5. [ ] **Order Tracking**: Newly placed orders generate unique `AKM-YYYY-XXXX` tracking IDs, downloadable PDF receipts, and order statuses.
-6. [ ] **Admin Dashboard**: Access `/admin/login` with your credentials to manage products, categories, coupons, and view live incoming customer orders.
+4. [ ] **Checkout Flow**: Address submission, payment selection (COD / UPI QR), coupon verification, and order placement.
+5. [ ] **Order Tracking**: Newly placed orders generate unique `AKM-YYYY-XXXX` tracking IDs, downloadable 1-page PDF invoices, and live order statuses.
+6. [ ] **Admin Dashboard**: Sign in at `/admin/login` with your configured private credentials to manage products, categories, store content, and customer orders.
 
 ---
 
-*Akshar Mandir Sanctum is ready for live publishing!*
+*Akshar Mandir is ready for live publishing!*
